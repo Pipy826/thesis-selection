@@ -37,8 +37,8 @@ Use an environment file on the server, for example:
 
 ```text
 DATABASE_URL=sqlite:////var/www/thesis-selection/data/thesis_selection_v2.db
+APP_ENV=production
 AUTH_SECRET=replace-with-a-fixed-random-secret
-COOKIE_SECURE=1
 ```
 
 Start the API with `uvicorn backend.app.main:app --host 127.0.0.1 --port 8002`.

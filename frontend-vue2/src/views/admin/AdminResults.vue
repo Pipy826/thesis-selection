@@ -22,8 +22,8 @@
           <div class="admin-page-head">
             <div><h2>选题结果</h2><p>查看最终选题数据并导出结果或未选学生名单</p></div>
             <div class="admin-actions">
-              <button class="admin-btn" @click="exportUnselected"><i class="el-icon-download" />导出未选学生</button>
-              <button class="admin-btn primary" @click="exportResults"><i class="el-icon-download" />导出选题结果</button>
+              <button class="admin-btn" title="导出当前筛选条件下的未选学生" @click="exportUnselected"><i class="el-icon-download" />导出当前筛选未选学生</button>
+              <button class="admin-btn primary" title="导出当前筛选条件下的选题结果" @click="exportResults"><i class="el-icon-download" />导出当前筛选选题结果</button>
             </div>
           </div>
 
@@ -41,10 +41,11 @@
             <div class="progress-filter-field"><label>指导老师</label><el-select v-model="exportFilters.teacher" size="small" style="width:160px"><el-option label="全部老师" value="all" /><el-option v-for="teacher in teacherOptions" :key="teacher" :label="teacher" :value="teacher" /></el-select></div>
             <button class="admin-btn" @click="resetExportFilters">重置</button>
             <div class="progress-filter-summary">显示 {{ filteredSelections.length }} / {{ selections.length }} 条</div>
+            <div class="export-filter-hint"><i class="el-icon-info" /> 筛选后请点击右上角对应的“导出当前筛选”按钮；年级、专业、区队适用于两种导出，指导老师仅适用于选题结果导出。</div>
           </div>
 
           <div class="admin-card table-card">
-            <div class="table-tools"><div class="left">最终选题结果</div><div class="right">共 {{ selections.length }} 条记录</div></div>
+            <div class="table-tools"><div class="left">最终选题结果</div><div class="right">共 {{ filteredSelections.length }} 条记录</div></div>
             <table class="data-table">
               <thead><tr><th>学号</th><th>姓名</th><th>专业</th><th>题目编号</th><th>题目名称</th><th>指导教师</th><th>选题时间</th><th>操作</th></tr></thead>
               <tbody>
@@ -80,6 +81,7 @@
 
 <script>
 import { cancelSelection, fetchActivities, fetchSelections, fetchStudentProgress, fetchTopics } from '../../api/admin';
+import { downloadXlsx } from '../../utils/xlsx';
 
 export default {
   name: 'AdminResults',
@@ -194,21 +196,21 @@ export default {
       return new Date(value).toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
     },
     download(filename, rows) {
-      const csv = `\uFEFF${rows.map(row => row.map(value => `"${String(value || '').replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = filename;
-      link.click();
-      URL.revokeObjectURL(link.href);
+      downloadXlsx(filename, [{ name: '导出结果', rows }]);
     },
     exportResults() {
-      this.download('毕业论文选题结果.csv', [
-        ['学号', '姓名', '专业', '题目编号', '题目名称', '指导教师', '选题时间'],
+      if (!this.filteredSelections.length) {
+        this.$message.warning('当前筛选条件下没有可导出的选题结果');
+        return;
+      }
+      this.download('毕业论文选题结果.xlsx', [
+        ['学号', '姓名', '年级', '专业', '区队', '题目编号', '题目名称', '指导教师', '选题时间'],
         ...this.filteredSelections.map(item => [
           item.student_no,
           item.student_name,
+          item.grade,
           item.major_name,
+          item.squad,
           item.topic_no,
           item.topic_title,
           item.teacher_name,
@@ -218,7 +220,21 @@ export default {
       this.$message.success('选题结果已导出');
     },
     exportUnselected() {
-      this.$message.info('当前后端接口尚未提供完整学生名单');
+      if (!this.filteredUnselectedRows.length) {
+        this.$message.warning('当前筛选条件下没有可导出的未选学生');
+        return;
+      }
+      this.download('未选学生名单.xlsx', [
+        ['学号', '姓名', '年级', '专业', '区队'],
+        ...this.filteredUnselectedRows.map(item => [
+          item.student_no,
+          item.student_name,
+          item.grade,
+          item.major_name,
+          item.squad
+        ])
+      ]);
+      this.$message.success(`已导出 ${this.filteredUnselectedRows.length} 条未选学生`);
     },
     async cancelResult(item) {
       try {

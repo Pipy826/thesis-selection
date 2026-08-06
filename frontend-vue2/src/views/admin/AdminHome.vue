@@ -43,8 +43,8 @@
                   <div class="form-item full"><label class="form-label">选题名称</label><el-input v-model="activityForm.name" size="small" /></div>
                   <div class="form-item"><label class="form-label">活动编码</label><el-input v-model="activityForm.code" size="small" /></div>
                   <div class="form-item"><label class="form-label">年级</label><el-input v-model="activityForm.grade" size="small" /></div>
-                  <div class="form-item"><label class="form-label">开放时间</label><el-date-picker v-model="activityForm.open_at" type="datetime" size="small" style="width:100%" /></div>
-                  <div class="form-item"><label class="form-label">截止时间</label><el-date-picker v-model="activityForm.close_at" type="datetime" size="small" style="width:100%" /></div>
+                  <div class="form-item"><label class="form-label">开放时间</label><el-date-picker v-model="activityForm.open_at" type="datetime" format="yyyy-MM-dd HH:mm:ss" size="small" style="width:100%" /></div>
+                  <div class="form-item"><label class="form-label">截止时间</label><el-date-picker v-model="activityForm.close_at" type="datetime" format="yyyy-MM-dd HH:mm:ss" size="small" style="width:100%" /></div>
                   <div class="form-item full"><label class="form-label">选题说明</label><el-input v-model="activityForm.description" type="textarea" :rows="3" size="small" /></div>
                 </div>
                 <div class="form-actions">
@@ -69,7 +69,7 @@
               <table class="data-table">
                 <thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>状态变化</th><th>说明</th></tr></thead>
                 <tbody>
-                  <tr v-for="item in publishHistory" :key="item.id">
+                  <tr v-for="item in pagedPublishHistory" :key="item.id">
                     <td>{{ formatDate(item.created_at) }}</td>
                     <td>{{ item.operator }}</td>
                     <td><span class="status-tag">{{ historyActionLabel(item.action) }}</span></td>
@@ -79,6 +79,16 @@
                   <tr v-if="!publishHistory.length"><td colspan="5" class="table-empty">暂无发布历史记录</td></tr>
                 </tbody>
               </table>
+              <div v-if="publishHistory.length > historyPageSize" class="table-pagination-row">
+                <el-pagination
+                  background
+                  layout="prev, pager, next, jumper"
+                  :current-page="historyPage"
+                  :page-size="historyPageSize"
+                  :total="publishHistory.length"
+                  @current-change="handleHistoryPageChange"
+                />
+              </div>
             </div>
           </template>
 
@@ -205,6 +215,8 @@ export default {
       },
       topicPage: 1,
       topicPageSize: 11,
+      historyPage: 1,
+      historyPageSize: 8,
       activityForm: {
         code: `ACT-${now.getFullYear()}`,
         name: `${now.getFullYear()}届毕业论文选题`,
@@ -248,6 +260,12 @@ export default {
       if (this.topicPage > maxPage) {
         this.topicPage = maxPage;
       }
+    },
+    publishHistory(history) {
+      const maxPage = Math.max(Math.ceil(history.length / this.historyPageSize), 1);
+      if (this.historyPage > maxPage) {
+        this.historyPage = maxPage;
+      }
     }
   },
   computed: {
@@ -285,6 +303,10 @@ export default {
       const start = (this.topicPage - 1) * this.topicPageSize;
       return this.filteredTopics.slice(start, start + this.topicPageSize);
     },
+    pagedPublishHistory() {
+      const start = (this.historyPage - 1) * this.historyPageSize;
+      return this.publishHistory.slice(start, start + this.historyPageSize);
+    },
     topicMajorOptions() {
       return [...new Set(this.topics.flatMap(topic => this.topicMajorTags(topic)))];
     }
@@ -292,10 +314,20 @@ export default {
   methods: {
     formatDate(value) {
       if (!value) return '-';
-      return new Date(value).toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
+      const date = new Date(value);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
     },
     statusText(status) {
       return { draft: '未发布', published: '进行中', paused: '已暂停', ended: '已结束' }[status] || status || '-';
+    },
+    handleHistoryPageChange(page) {
+      this.historyPage = page;
     },
     historyActionLabel(action) {
       return { publish_activity: '发布', paused_activity: '暂停', ended_activity: '结束' }[action] || action;
@@ -536,7 +568,15 @@ export default {
       this.topicDialogVisible = true;
     },
     viewTopic(topic) {
-      this.$alert(`指导教师：${topic.teacher_name || '-'}<br>建议专业：${this.topicMajorTags(topic).join('、') || '-'}<br>容量：${topic.capacity}<br><br>${topic.intro || '暂无简介'}`, topic.title, { dangerouslyUseHTMLString: true });
+      const intro = this.escapeHtml(topic.intro || '暂无简介').replace(/\r?\n/g, '<br>');
+      const content = [
+        `指导教师：${this.escapeHtml(topic.teacher_name || '-')}`,
+        `建议专业：${this.escapeHtml(this.topicMajorTags(topic).join('、') || '-')}`,
+        `容量：${this.escapeHtml(topic.capacity)}`,
+        '',
+        intro
+      ].join('<br>');
+      this.$alert(content, topic.title, { dangerouslyUseHTMLString: true });
     },
     async closeTopic(topic) {
       try {
@@ -609,7 +649,7 @@ export default {
       }
     },
     escapeHtml(value) {
-      return String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
+      return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     },
     logoutAndGo() {
       this.$store.dispatch('logout');

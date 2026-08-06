@@ -206,6 +206,7 @@ def test_admin_student_progress_groups_selected_locked_and_unselected():
                     status="locked",
                     created_at=now,
                     expires_at=now + timedelta(minutes=5),
+                    custom_title="不应展示的锁定标题",
                 )
             )
             session.add(
@@ -216,6 +217,7 @@ def test_admin_student_progress_groups_selected_locked_and_unselected():
                     status="confirmed",
                     created_at=now,
                     confirmed_at=now,
+                    custom_title="不应展示的确认标题",
                 )
             )
             topic.locked_count = 1
@@ -229,6 +231,15 @@ def test_admin_student_progress_groups_selected_locked_and_unselected():
             assert response.status_code == 200
             statuses = {row["student_no"]: row["status"] for row in response.json()}
             assert statuses == {"S001": "selected", "S002": "locked", "S003": "unselected"}
+
+            reservations = client.get(f"/api/admin/reservations?activity_id={activity.id}", headers=headers)
+            assert reservations.status_code == 200
+            assert reservations.json()[0]["topic_title"] == "进度测试题目"
+
+            selections = client.get(f"/api/admin/selections?activity_id={activity.id}", headers=headers)
+            assert selections.status_code == 200
+            assert selections.json()[0]["topic_title"] == "进度测试题目"
+            assert selections.json()[0]["custom_title"] == ""
     finally:
         app.dependency_overrides.clear()
 
@@ -240,6 +251,8 @@ def test_admin_can_delete_topic_with_inactive_history():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
     Base.metadata.create_all(bind=engine)
     TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
@@ -315,6 +328,11 @@ def test_admin_can_delete_topic_with_inactive_history():
             response = client.delete(f"/api/admin/topics/{topic_id}", headers=headers)
             assert response.status_code == 200
             assert response.json() == {"ok": True}
+
+        with TestingSession() as session:
+            deleted_topic = session.get(ThesisTopic, topic_id)
+            assert deleted_topic is not None
+            assert deleted_topic.status == "deleted"
     finally:
         app.dependency_overrides.clear()
 

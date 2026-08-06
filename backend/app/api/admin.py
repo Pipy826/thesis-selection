@@ -137,7 +137,7 @@ def list_topics(
     session: Session = Depends(get_session),
     _admin=Depends(require_admin),
 ) -> list[TopicOut]:
-    stmt = select(ThesisTopic).order_by(ThesisTopic.id.desc())
+    stmt = select(ThesisTopic).where(ThesisTopic.status != "deleted").order_by(ThesisTopic.id.desc())
     if activity_id is not None:
         stmt = stmt.where(ThesisTopic.activity_id == activity_id)
     rows = session.execute(stmt).scalars().all()
@@ -206,6 +206,7 @@ def delete_topic(
     session: Session = Depends(get_session),
     _admin=Depends(require_admin),
 ) -> dict[str, bool]:
+    expire_reservations(session)
     topic = get_topic_or_404(session, topic_id)
     if topic.selected_count > 0 or topic.locked_count > 0:
         raise HTTPException(status_code=400, detail="已有学生选择或临时锁定的题目不能删除")
@@ -221,6 +222,15 @@ def delete_topic(
     ).first()
     if has_active_selection or has_active_reservation:
         raise HTTPException(status_code=400, detail="已有学生选择或临时锁定的题目不能删除")
+    has_history = session.execute(
+        select(ThesisSelection.id).where(ThesisSelection.topic_id == topic_id)
+    ).first() or session.execute(
+        select(TopicReservation.id).where(TopicReservation.topic_id == topic_id)
+    ).first()
+    if has_history:
+        topic.status = "deleted"
+        session.commit()
+        return {"ok": True}
     session.delete(topic)
     session.commit()
     return {"ok": True}
@@ -237,7 +247,11 @@ def delete_activity_topics(
 ) -> dict[str, int]:
     get_activity_or_404(session, activity_id)
     expire_reservations(session)
-    topics = session.execute(select(ThesisTopic).where(ThesisTopic.activity_id == activity_id)).scalars().all()
+    topics = session.execute(
+        select(ThesisTopic)
+        .where(ThesisTopic.activity_id == activity_id)
+        .where(ThesisTopic.status != "deleted")
+    ).scalars().all()
     if not topics:
         return {"deleted_count": 0}
     if any(topic.selected_count > 0 or topic.locked_count > 0 for topic in topics):
@@ -256,7 +270,15 @@ def delete_activity_topics(
         raise HTTPException(status_code=400, detail="已有学生选择或临时锁定的题目不能一键删除")
     deleted_count = len(topics)
     for topic in topics:
-        session.delete(topic)
+        has_history = session.execute(
+            select(ThesisSelection.id).where(ThesisSelection.topic_id == topic.id)
+        ).first() or session.execute(
+            select(TopicReservation.id).where(TopicReservation.topic_id == topic.id)
+        ).first()
+        if has_history:
+            topic.status = "deleted"
+        else:
+            session.delete(topic)
     session.commit()
     return {"deleted_count": deleted_count}
 
@@ -269,7 +291,11 @@ def activity_progress(
 ) -> ActivityProgress:
     get_activity_or_404(session, activity_id)
     expire_reservations(session)
-    topics = session.execute(select(ThesisTopic).where(ThesisTopic.activity_id == activity_id)).scalars().all()
+    topics = session.execute(
+        select(ThesisTopic)
+        .where(ThesisTopic.activity_id == activity_id)
+        .where(ThesisTopic.status != "deleted")
+    ).scalars().all()
     capacity_total = sum(topic.capacity for topic in topics)
     selected_total = sum(topic.selected_count for topic in topics)
     locked_total = sum(topic.locked_count for topic in topics)
@@ -366,8 +392,7 @@ def list_reservations(
             student_no=student.student_no,
             student_name=student.name,
             topic_no=topic.topic_no,
-            topic_title=selection.custom_title or topic.title,
-            custom_title=selection.custom_title,
+            topic_title=topic.title,
             teacher_name=topic.teacher_name,
             expires_at=reservation.expires_at,
             remaining_seconds=max(0, int((reservation.expires_at.replace(tzinfo=timezone.utc) - now).total_seconds())),
@@ -559,6 +584,7 @@ def list_selections(
             major_name=student.major_name,
             topic_no=topic.topic_no,
             topic_title=topic.title,
+            custom_title="",
             teacher_name=topic.teacher_name,
             confirmed_at=selection.confirmed_at,
         )
