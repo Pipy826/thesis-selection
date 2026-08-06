@@ -28,3 +28,17 @@ $keyPath.pub
 .idea/
 .DS_Store
 Thumbs.db
+
+# Runtime data
+/data/*.db
+/data/**/*.db
+
+# Frontend build outputs
+/static-vue2/
+/assets/
+/index.html
+/favicon.ico
+
+# Local deploy artifacts
+*.bak
+*.backup
