@@ -21,7 +21,7 @@ from ..schemas.student import (
     StudentTopic,
     TopicReservationOut,
 )
-from ..services.selection import _activity_as_utc, confirm_reservation, create_reservation, expire_reservations, list_student_topics
+from ..services.selection import _activity_as_utc, _as_utc, confirm_reservation, create_reservation, expire_reservations, list_student_topics
 from ..services.selection import cancel_student_selection
 
 router = APIRouter(prefix="/api/student", tags=["student"])

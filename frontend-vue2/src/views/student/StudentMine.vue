@@ -75,6 +75,19 @@
             <button class="tab-item" @click="$router.push({ name: 'student-topics' })"><i class="el-icon-tickets" /><span>选题</span></button>
             <button class="tab-item active"><i class="el-icon-user" /><span>我的选题</span></button>
           </nav>
+
+          <div v-if="cancelConfirmOpen" class="confirm-mask" @click.self="cancelConfirmOpen = false">
+            <section class="confirm-sheet">
+              <div class="sheet-handle" />
+              <h3>取消选题</h3>
+              <p>取消后将释放当前名额，可重新选择其他题目。</p>
+              <div class="confirm-topic">{{ displayTitle }}</div>
+              <div class="sheet-actions">
+                <button class="ghost-btn" @click="cancelConfirmOpen = false">再看看</button>
+                <button class="primary-btn danger-btn" @click="confirmCancelSelection">确认取消</button>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -93,12 +106,14 @@ export default {
       pullThreshold: 64,
       pullingRefresh: false,
       pullReturning: false,
-      pullReturnTimer: null
+      pullReturnTimer: null,
+      cancelConfirmOpen: false
     };
   },
   computed: {
     ...mapState(['currentSelection', 'studentProfile', 'loading']),
     displayTitle() {
+      if (!this.currentSelection) return '';
       return this.currentSelection.custom_title || this.currentSelection.topic.title;
     },
     pullRefreshText() {
@@ -199,13 +214,16 @@ export default {
       if (!value) return '-';
       return new Date(value).toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
     },
-    async cancelSelection() {
+    cancelSelection() {
+      this.cancelConfirmOpen = true;
+    },
+    async confirmCancelSelection() {
       try {
-        await this.$confirm('取消后将释放当前名额，可重新选择其他题目。', '取消选题', { type: 'warning' });
         await this.cancelCurrentSelection('学生自行取消');
+        this.cancelConfirmOpen = false;
         this.$message.success('已取消选题，名额已释放');
       } catch (error) {
-        if (error !== 'cancel') this.$message.error(error.message || '操作已取消');
+        this.$message.error(error.message || '操作失败');
       }
     },
     logoutAndGo() {

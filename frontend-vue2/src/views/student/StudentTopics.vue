@@ -138,8 +138,7 @@
           <div class="avatar">{{ detailTopic.teacher_name.slice(0, 1) }}</div>
           <div><strong>{{ detailTopic.teacher_name }} · 指导教师</strong><small>{{ detailTopic.teacher_department }}</small></div>
         </div>
-        <div class="detail-block"><h4>题目简介</h4><p>{{ detailTopic.intro }}</p></div>
-        <div class="detail-block"><h4>主要要求</h4><p>{{ detailTopic.requirements || '暂无补充要求' }}</p></div>
+        <div class="detail-block"><p>{{ detailTopic.requirements || '联系电话：-' }}</p></div>
         <button class="primary-btn full-btn" :disabled="!canSelect || detailTopic.remaining <= 0 || currentReservation || currentSelection" @click="reserveFromDetail">{{ topicActionText }}</button>
       </section>
     </div>
