@@ -1,0 +1,515 @@
+﻿<template>
+  <div class="stage">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-content">
+          <header class="mobile-topbar">
+            <span class="mobile-title">毕业论文选题</span>
+            <button class="mobile-logout" @click="logoutAndGo">退出</button>
+          </header>
+
+          <main
+            ref="topicScroll"
+            class="mobile-scroll"
+            @touchstart="handlePullStart"
+            @touchmove="handlePullMove"
+            @touchend="handlePullEnd"
+            @touchcancel="handlePullCancel"
+            @scroll="handleScroll"
+          >
+            <div class="pull-refresh" :class="{ active: pullDistance >= pullThreshold, refreshing: pullingRefresh }" :style="pullRefreshStyle">
+              <i class="el-icon-refresh" />
+              <span>{{ pullRefreshText }}</span>
+            </div>
+            <div class="pull-content" :style="pullContentStyle">
+            <section class="hero-card">
+              <div class="hero-top">
+                <span class="hero-kicker">{{ heroGrade }}</span>
+                <span class="status-pill" :class="activityPhase">{{ activityStatusText }}</span>
+              </div>
+              <div class="hero-main">
+                <div class="hero-title">{{ activityTitle }}</div>
+                <div class="hero-sub">{{ activityDescription }}</div>
+              </div>
+              <div class="hero-foot">
+                <div>
+                  <div class="hero-major">{{ studentMajor }}</div>
+                  <div class="hero-student">{{ studentName }} · {{ studentNo }}</div>
+                </div>
+                <div class="deadline"><span>开始 {{ activityStart }}</span><strong>截止 {{ activityDeadline }}</strong></div>
+              </div>
+            </section>
+
+            <section class="phase-card" :class="activityPhase">
+              <div class="phase-icon"><i :class="phaseIcon" /></div>
+              <div class="phase-main">
+                <strong>{{ phaseTitle }}</strong>
+                <span>{{ phaseDescription }}</span>
+              </div>
+              <div v-if="countdownText" class="phase-countdown">{{ countdownText }}</div>
+            </section>
+
+            <div class="section-head">
+              <div class="section-title">可选论文题目</div>
+              <div class="section-meta">{{ visibleTopics.length }} 个</div>
+            </div>
+
+            <div class="search-box">
+              <i class="el-icon-search" />
+              <input v-model="search" placeholder="搜索题目或指导教师">
+            </div>
+
+            <div class="chips">
+              <button
+                v-for="item in filters"
+                :key="item.value"
+                class="chip"
+                :class="{ active: filter === item.value }"
+                @click="filter = item.value"
+              >{{ item.label }}</button>
+            </div>
+
+            <div v-loading="loading" class="topic-list">
+              <article v-for="topic in shownTopics" :key="topic.id" class="white-card topic-card">
+                <div class="topic-head">
+                  <div class="topic-title">{{ topic.title }}</div>
+                  <span class="topic-status" :class="{ full: topic.remaining <= 0 || !canSelect }">
+                    {{ topic.remaining <= 0 ? '已满' : canSelect ? '可选' : activityStatusText }}
+                  </span>
+                </div>
+                <div class="topic-meta">
+                  <span>指导教师：{{ topic.teacher_name }}</span>
+                  <span>{{ topic.teacher_department }}</span>
+                </div>
+                <div class="topic-tags">
+                  <span class="tag">{{ topicTypeLabel(topic) }}</span>
+                  <span class="tag hint">建议专业</span>
+                  <span v-for="major in topicMajorTags(topic)" :key="`${topic.id}-${major}`" class="tag blue">{{ major }}</span>
+                </div>
+                <div class="topic-foot">
+                  <span class="remain">剩余名额 <b>{{ topic.remaining }}</b>/{{ topic.capacity }}</span>
+                  <div class="card-actions">
+                    <button class="small-btn" @click="showDetail(topic)">详情</button>
+                      <button
+                        class="small-btn primary"
+                        :disabled="!canSelect || topic.remaining <= 0 || currentReservation || currentSelection"
+                        @click="reserve(topic)"
+                    >{{ topicActionText }}</button>
+                  </div>
+                </div>
+              </article>
+
+              <div v-if="!visibleTopics.length" class="white-card empty-card">
+                <div class="empty-icon"><i class="el-icon-search" /></div>
+                <h3>没有匹配的题目</h3>
+                <p>请更换搜索关键词或筛选条件。</p>
+              </div>
+
+            </div>
+            </div>
+          </main>
+
+          <div v-if="currentReservation" class="locked-action-row">
+            <div>
+              <strong>题目已临时锁定</strong>
+              <span>{{ reservationCountdownText || '请完成唯一一次最终确认' }}</span>
+            </div>
+            <button class="confirm-lock" @click="confirmOpen = true">确认选题</button>
+          </div>
+
+          <nav class="mobile-bottom">
+            <button class="tab-item active"><i class="el-icon-tickets" /><span>选题</span></button>
+            <button class="tab-item" @click="$router.push({ name: 'student-mine' })"><i class="el-icon-user" /><span>我的选题</span></button>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="detailTopic" class="detail-mask" @click.self="detailTopic = null">
+      <section class="detail-sheet">
+        <button class="detail-close" @click="detailTopic = null">×</button>
+        <h2>{{ detailTopic.title }}</h2>
+        <div class="detail-tags">
+          <span class="tag">{{ topicTypeLabel(detailTopic) }}</span>
+          <span class="tag hint">建议专业</span>
+          <span v-for="major in topicMajorTags(detailTopic)" :key="`detail-${major}`" class="tag blue">{{ major }}</span>
+        </div>
+        <div class="teacher-row">
+          <div class="avatar">{{ detailTopic.teacher_name.slice(0, 1) }}</div>
+          <div><strong>{{ detailTopic.teacher_name }} · 指导教师</strong><small>{{ detailTopic.teacher_department }}</small></div>
+        </div>
+        <div class="detail-block"><h4>题目简介</h4><p>{{ detailTopic.intro }}</p></div>
+        <div class="detail-block"><h4>主要要求</h4><p>{{ detailTopic.requirements || '暂无补充要求' }}</p></div>
+        <button class="primary-btn full-btn" :disabled="!canSelect || detailTopic.remaining <= 0 || currentReservation || currentSelection" @click="reserveFromDetail">{{ topicActionText }}</button>
+      </section>
+    </div>
+
+    <div v-if="confirmOpen" class="confirm-mask" @click.self="confirmOpen = false">
+      <section class="confirm-sheet">
+        <div class="sheet-handle" />
+        <h3>确认选题</h3>
+        <p>确认后将形成正式选题结果。</p>
+        <div class="confirm-topic">{{ reservedTopicTitle }}</div>
+        <div class="sheet-actions">
+          <button class="ghost-btn" @click="confirmOpen = false">再看看</button>
+          <button class="primary-btn" @click="confirm">确认提交</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script>
+import { mapActions, mapState } from 'vuex';
+
+export default {
+  name: 'StudentTopics',
+  data() {
+    return {
+      search: '',
+      filter: 'all',
+      detailTopic: null,
+      confirmOpen: false,
+      nowMs: Date.now(),
+      lastBoundaryKey: '',
+      lastReservationExpiryKey: '',
+      clockTimer: null,
+      pullStartY: null,
+      pullDistance: 0,
+      pullThreshold: 64,
+      pullingRefresh: false,
+      pullReturning: false,
+      pullReturnTimer: null,
+      displayLimit: 5,
+      filters: [
+        { value: 'all', label: '全部' },
+        { value: 'available', label: '有名额' },
+        { value: 'fixed', label: '固定题' },
+        { value: 'custom', label: '自拟题' }
+      ]
+    };
+  },
+  computed: {
+    ...mapState(['topics', 'activity', 'studentProfile', 'currentReservation', 'currentSelection', 'loading']),
+    activityTitle() {
+      return this.activity ? this.activity.name : '毕业论文选题活动';
+    },
+    activityDescription() {
+      return this.activity && this.activity.description ? this.activity.description : '开放选题';
+    },
+    heroGrade() {
+      const grade = this.studentProfile && this.studentProfile.grade
+        ? this.studentProfile.grade
+        : this.activity && this.activity.grade;
+      return grade ? `${grade}届本科生` : '本科生';
+    },
+    studentMajor() {
+      return this.studentProfile && this.studentProfile.major_name ? this.studentProfile.major_name : '-';
+    },
+    studentName() {
+      return this.studentProfile && this.studentProfile.name ? this.studentProfile.name : '-';
+    },
+    studentNo() {
+      return this.studentProfile && this.studentProfile.student_no ? this.studentProfile.student_no : '-';
+    },
+    activityPhase() {
+      return this.activity ? this.activity.phase : 'not_started';
+    },
+    canSelect() {
+      return this.activityPhase === 'ongoing';
+    },
+    activityStatusText() {
+      const labels = { not_started: '未开始', ongoing: '进行中', ended: '已结束' };
+      return labels[this.activityPhase] || '-';
+    },
+    phaseTitle() {
+      if (this.activityPhase === 'not_started') return '选题尚未开始';
+      if (this.activityPhase === 'ended') return '本轮选题已结束';
+      return '选题进行中';
+    },
+    phaseDescription() {
+      if (this.activityPhase === 'not_started') return '开始后请刷新页面进入选题';
+      if (this.activityPhase === 'ended') return '题目仅供查看，可前往“我的选题”查看结果';
+      return '可浏览、搜索、筛选并进行选题操作';
+    },
+    phaseIcon() {
+      if (this.activityPhase === 'not_started') return 'el-icon-lock';
+      if (this.activityPhase === 'ended') return 'el-icon-time';
+      return 'el-icon-check';
+    },
+    countdownText() {
+      if (!this.activity) return '';
+      const target = this.activityPhase === 'not_started' ? this.activity.open_at : this.activity.close_at;
+      if (!target) return '';
+      const seconds = Math.max(0, Math.floor((new Date(target).getTime() - this.nowMs) / 1000));
+      if (this.activityPhase === 'not_started') return `距离开始 ${this.formatDuration(seconds)}`;
+      if (this.activityPhase === 'ongoing') return `距离截止 ${this.formatDuration(seconds)}`;
+      return '';
+    },
+    activityDeadline() {
+      if (!this.activity || !this.activity.close_at) return '-';
+      const date = new Date(this.activity.close_at);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    },
+    activityStart() {
+      return this.formatDateTime(this.activity && this.activity.open_at);
+    },
+    visibleTopics() {
+      const keyword = this.search.trim().toLowerCase();
+      return this.topics.filter(topic => {
+        const matchesKeyword = !keyword || `${topic.title}${topic.teacher_name}${topic.teacher_department}`.toLowerCase().includes(keyword);
+        const matchesFilter = this.filter === 'all'
+          || (this.filter === 'available' && topic.remaining > 0)
+          || (this.filter === 'fixed' && !this.isCustomTopic(topic))
+          || (this.filter === 'custom' && this.isCustomTopic(topic));
+        return matchesKeyword && matchesFilter;
+      });
+    },
+    shownTopics() {
+      return this.visibleTopics.slice(0, this.displayLimit);
+    },
+    hasMoreTopics() {
+      return this.visibleTopics.length > this.displayLimit;
+    },
+    reservedTopicTitle() {
+      if (!this.currentReservation) return '';
+      const topic = this.topics.find(item => item.id === this.currentReservation.topic_id);
+      return topic ? topic.title : '当前题目';
+    },
+     reservationCountdownText() {
+       if (!this.currentReservation || !this.currentReservation.expires_at) return '';
+       const expiresMs = this.parseReservationExpiresMs(this.currentReservation.expires_at);
+       if (Number.isNaN(expiresMs)) return '';
+       const seconds = Math.max(0, Math.floor((expiresMs - this.nowMs) / 1000));
+       return `锁定剩余 ${this.formatDuration(seconds)}`;
+      },
+      topicActionText() {
+        if (this.currentSelection) return '已完成选题';
+        if (this.currentReservation) return '已有锁定';
+        return this.canSelect ? '立即选题' : this.activityStatusText;
+     },
+    pullRefreshText() {
+      if (this.pullingRefresh) return '正在刷新';
+      if (this.pullDistance >= this.pullThreshold) return '松开刷新';
+      return '下拉刷新';
+    },
+    pullRefreshStyle() {
+      const translate = this.pullDistance ? Math.min(42, this.pullDistance - 42) : -42;
+      return {
+        opacity: this.pullDistance || this.pullingRefresh ? 1 : 0,
+        transform: `translateY(${translate}px)`
+      };
+    },
+    pullContentStyle() {
+      const translate = this.pullingRefresh ? 76 : this.pullDistance;
+      return {
+        transform: `translateY(${translate}px)`,
+        transition: this.pullReturning ? 'transform 360ms cubic-bezier(.18, 1.28, .34, 1)' : 'none'
+      };
+    }
+  },
+  created() {
+    this.loadStudentMine();
+    this.loadTopics();
+    this.clockTimer = window.setInterval(this.updateClock, 1000);
+  },
+  beforeDestroy() {
+    window.clearInterval(this.clockTimer);
+    window.clearTimeout(this.pullReturnTimer);
+  },
+  watch: {
+    search() {
+      this.resetDisplayLimit();
+    },
+    filter() {
+      this.resetDisplayLimit();
+    },
+    topics() {
+      this.resetDisplayLimit();
+    }
+  },
+  methods: {
+    ...mapActions(['loadStudentMine', 'loadTopics', 'reserveTopic', 'confirmCurrent']),
+    parseReservationExpiresMs(value) {
+      if (!value) return NaN;
+      const text = String(value);
+      const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(text);
+      return new Date(hasTimezone ? text : `${text}Z`).getTime();
+    },
+    formatDateTime(value) {
+      if (!value) return '-';
+      const date = new Date(value);
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return `${date.getFullYear()}-${month}-${day} ${hours}:${minutes}`;
+    },
+    formatDuration(seconds) {
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const remainingSeconds = seconds % 60;
+      if (days) return `${days}天 ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+    },
+    updateClock() {
+      this.nowMs = Date.now();
+      this.refreshExpiredReservation();
+      if (!this.activity) return;
+      const target = this.activityPhase === 'not_started' ? this.activity.open_at : this.activity.close_at;
+      if (!target || new Date(target).getTime() > this.nowMs) return;
+      const boundaryKey = `${this.activityPhase}:${target}`;
+      if (boundaryKey === this.lastBoundaryKey) return;
+      this.lastBoundaryKey = boundaryKey;
+      Promise.all([this.loadStudentMine(), this.loadTopics()]).catch(error => this.$message.error(error.message));
+    },
+    refreshExpiredReservation() {
+      if (!this.currentReservation || !this.currentReservation.expires_at) return;
+      const expiresMs = this.parseReservationExpiresMs(this.currentReservation.expires_at);
+      if (Number.isNaN(expiresMs) || expiresMs > this.nowMs) return;
+      const expiryKey = `${this.currentReservation.id}:${this.currentReservation.expires_at}`;
+      if (expiryKey === this.lastReservationExpiryKey) return;
+      this.lastReservationExpiryKey = expiryKey;
+      Promise.all([this.loadStudentMine(), this.loadTopics()]).catch(error => this.$message.error(error.message));
+    },
+    isPullAtTop() {
+      return !this.$refs.topicScroll || this.$refs.topicScroll.scrollTop <= 0;
+    },
+    handlePullStart(event) {
+      if (this.pullingRefresh || !this.isPullAtTop()) {
+        this.pullStartY = null;
+        return;
+      }
+      window.clearTimeout(this.pullReturnTimer);
+      this.pullStartY = event.touches[0].clientY;
+      this.pullDistance = 0;
+      this.pullReturning = false;
+    },
+    handlePullMove(event) {
+      if (this.pullStartY === null || this.pullingRefresh) return;
+      const distance = event.touches[0].clientY - this.pullStartY;
+      if (distance <= 0) {
+        this.pullDistance = 0;
+        return;
+      }
+      if (!this.isPullAtTop()) {
+        this.handlePullCancel();
+        return;
+      }
+      event.preventDefault();
+      this.pullDistance = this.elasticPullDistance(distance);
+    },
+    async handlePullEnd() {
+      if (this.pullStartY === null) return;
+      const shouldRefresh = this.pullDistance >= this.pullThreshold;
+      this.pullStartY = null;
+      if (!shouldRefresh) {
+        this.animatePullBack();
+        return;
+      }
+      this.pullingRefresh = true;
+      this.pullReturning = true;
+      this.pullDistance = 76;
+      try {
+        await Promise.all([this.loadStudentMine(), this.loadTopics()]);
+        this.$message.success('已刷新');
+      } catch (error) {
+        this.$message.error(error.message);
+      } finally {
+        this.pullingRefresh = false;
+        this.animatePullBack();
+      }
+    },
+    handlePullCancel() {
+      this.pullStartY = null;
+      this.animatePullBack();
+    },
+    elasticPullDistance(distance) {
+      if (distance <= 96) {
+        return distance * 0.58;
+      }
+      return Math.min(118, 56 + Math.sqrt(distance - 96) * 5.2);
+    },
+    animatePullBack() {
+      window.clearTimeout(this.pullReturnTimer);
+      this.pullReturning = true;
+      this.pullDistance = 0;
+      this.pullReturnTimer = window.setTimeout(() => {
+        this.pullReturning = false;
+      }, 380);
+    },
+    handleScroll() {
+      this.loadMoreTopicsIfNeeded();
+    },
+    resetDisplayLimit() {
+      this.displayLimit = 5;
+    },
+    loadMoreTopicsIfNeeded() {
+      const scroll = this.$refs.topicScroll;
+      if (!scroll || !this.hasMoreTopics) return;
+      const distanceToBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight;
+      if (distanceToBottom <= 120) {
+        this.displayLimit += 5;
+      }
+    },
+    showDetail(topic) {
+      this.detailTopic = topic;
+    },
+    isCustomTopic(topic) {
+      return Boolean(topic && (`${topic.topic_type}${topic.title}`.includes('自拟')));
+    },
+    topicMajorTags(topic) {
+      const majorName = topic && topic.major_name ? topic.major_name : '不限专业';
+      return String(majorName).split(/[+、，,；;/\s]+/).map(item => item.trim()).filter(Boolean);
+    },
+    topicTypeLabel(topic) {
+      return this.isCustomTopic(topic) ? '自拟题' : '固定题';
+    },
+     async reserve(topic) {
+       if (!this.canSelect) {
+         this.$message.warning(this.activityStatusText);
+         return;
+       }
+        if (this.currentSelection) {
+          this.$message.warning('你已经完成选题，如需更换请先到“我的选题”取消');
+          return;
+        }
+        if (this.currentReservation) {
+          this.$message.warning('已有临时锁定，请先完成确认或等待锁定释放');
+          return;
+        }
+       try {
+        await this.reserveTopic(topic.id);
+        this.$message.success('已临时锁定，请完成最终确认');
+      } catch (error) {
+        this.$message.error(error.message);
+      }
+    },
+    async reserveFromDetail() {
+      if (!this.canSelect) {
+        this.$message.warning(this.activityStatusText);
+        return;
+      }
+      await this.reserve(this.detailTopic);
+      this.detailTopic = null;
+    },
+    async confirm() {
+      try {
+        await this.confirmCurrent();
+        this.confirmOpen = false;
+        this.$message.success('选题确认成功');
+      } catch (error) {
+        this.$message.error(error.message);
+      }
+    },
+    logoutAndGo() {
+      this.$store.dispatch('logout');
+      this.$router.replace({ name: 'login' });
+    }
+  }
+};
+</script>

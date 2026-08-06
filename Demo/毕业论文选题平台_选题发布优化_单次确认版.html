@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>毕业论文选题平台 · 轻量抢题版</title>
+<style>
+:root{
+  --primary:#5B5CEB;--primary-2:#7657F6;--blue:#2F7CF4;
+  --bg:#F5F7FC;--surface:#FFFFFF;--surface-2:#F0F2FB;
+  --text:#151827;--muted:#72798A;--line:#E7EAF2;
+  --success:#13B981;--warning:#F59E0B;--danger:#EF4E5B;
+  --shadow:0 10px 30px rgba(31,44,83,.08);
+  --shadow-soft:0 5px 18px rgba(31,44,83,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;color:var(--text);background:#E9EEF7}
+button,input,select,textarea{font:inherit}
+button{border:0;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#app{min-height:100vh}
+.stage{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px}
+.phone-wrap{width:422px;padding:16px;background:rgba(255,255,255,.56);border:1px solid rgba(255,255,255,.92);border-radius:34px;box-shadow:0 30px 80px rgba(43,55,91,.18)}
+.phone{width:390px;height:844px;background:var(--bg);overflow:hidden;position:relative;border-radius:24px;box-shadow:0 12px 30px rgba(27,39,71,.12)}
+.phone-content{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.mobile-topbar{height:58px;flex:0 0 58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;padding:0 16px}
+.mobile-back{position:absolute;left:14px;width:36px;height:36px;border-radius:12px;background:transparent;color:#2B2F3A;display:grid;place-items:center}
+.mobile-title{font-size:18px;font-weight:700}
+.mobile-more{position:absolute;right:16px;color:#7A8191;font-size:20px}
+.mobile-scroll{flex:1;overflow:auto;padding:18px 16px 92px;scrollbar-width:none}
+.mobile-scroll::-webkit-scrollbar{display:none}
+.mobile-bottom{position:absolute;left:0;right:0;bottom:0;height:78px;background:rgba(255,255,255,.97);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,1fr);padding:8px 32px 10px;z-index:4;backdrop-filter:blur(10px)}
+.tab-item{background:transparent;color:#7B8493;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px}
+.tab-item svg{width:23px;height:23px}
+.tab-item.active{color:var(--primary);font-weight:700}
+.white-card{background:#fff;border-radius:20px;box-shadow:var(--shadow-soft);border:1px solid rgba(230,233,242,.7)}
+.hero-card{background:linear-gradient(135deg,#5757E9 0%,#674BEE 54%,#7B55FA 100%);border-radius:24px;padding:19px;color:#fff;min-height:164px;box-shadow:0 18px 36px rgba(91,92,235,.24);position:relative;overflow:hidden}
+.hero-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.10);right:-64px;top:-58px;box-shadow:-70px 115px 0 14px rgba(255,255,255,.05)}
+.hero-top,.hero-main,.hero-foot{position:relative;z-index:1}
+.hero-top{display:flex;justify-content:space-between;align-items:center}
+.hero-kicker{font-size:12px;opacity:.86}
+.status-pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.17);font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.16)}
+.status-pill.closed{background:rgba(10,15,35,.25)}
+.hero-main{margin-top:13px}
+.hero-title{font-size:21px;font-weight:800;line-height:1.35}
+.hero-sub{font-size:12px;opacity:.78;margin-top:7px}
+.hero-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:19px}
+.hero-major{font-size:13px;font-weight:700}
+.hero-student{font-size:11px;opacity:.75;margin-top:4px}
+.deadline{font-size:11px;opacity:.75;text-align:right}
+.deadline b{display:block;font-size:15px;color:#fff;margin-top:3px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 12px}
+.section-title{font-size:19px;font-weight:800}
+.section-meta{font-size:12px;color:var(--muted)}
+.search-box{height:48px;border-radius:16px;background:#EEF0F8;display:flex;align-items:center;gap:10px;padding:0 14px;color:#8991A1}
+.search-box input{border:0;outline:0;background:transparent;flex:1;color:var(--text);font-size:14px;min-width:0}
+.chips{display:flex;gap:8px;overflow:auto;margin:12px -16px 14px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{height:31px;white-space:nowrap;padding:0 12px;border-radius:999px;background:#fff;border:1px solid #E4E7F0;color:#737A8B;font-size:12px}
+.chip.active{background:#ECEBFF;border-color:#CFCDFE;color:var(--primary);font-weight:700}
+.topic-list{display:flex;flex-direction:column;gap:12px}
+.topic-card{padding:16px;min-height:140px;position:relative}
+.topic-head{display:flex;justify-content:space-between;gap:10px}
+.topic-title{font-size:16px;font-weight:800;line-height:1.45;flex:1}
+.topic-status{height:24px;padding:0 8px;border-radius:999px;background:#E7F9F1;color:#08A46F;font-size:10px;font-weight:700;display:flex;align-items:center;flex:none}
+.topic-status.full,.topic-status.closed{background:#F1F2F6;color:#89909F}
+.topic-status.mine{background:#EFEEFF;color:#5B5CEB}
+.topic-meta{display:flex;flex-wrap:wrap;gap:7px 13px;margin-top:10px;font-size:12px;color:var(--muted)}
+.topic-tags{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+.tag{height:23px;padding:0 8px;border-radius:7px;background:#F1F0FF;color:#5D5EDB;font-size:10px;display:flex;align-items:center}
+.tag.blue{background:#EAF4FF;color:#2C74D9}
+.tag.green{background:#E7F9F1;color:#0A9868}
+.topic-foot{display:flex;align-items:center;justify-content:space-between;margin-top:13px}
+.remain{font-size:12px;color:#52596A}
+.remain b{color:var(--primary);font-size:15px}
+.card-actions{display:flex;gap:7px}
+.small-btn{height:32px;padding:0 11px;border-radius:10px;background:#F0F2F8;color:#626B7A;font-size:11px;font-weight:700}
+.small-btn.primary{background:linear-gradient(135deg,#5B5CEB,#7755F6);color:#fff}
+.empty-card{padding:32px 22px;text-align:center}
+.empty-icon{width:66px;height:66px;border-radius:22px;margin:0 auto 14px;background:#EFEEFF;color:var(--primary);display:grid;place-items:center}
+.empty-card h3{font-size:18px;margin:0}
+.empty-card p{font-size:12px;color:var(--muted);line-height:1.7;margin:9px 0 18px}
+.primary-btn{height:46px;border-radius:15px;background:linear-gradient(135deg,#5B5CEB,#7755F6);color:#fff;font-weight:800;box-shadow:0 9px 20px rgba(91,92,235,.22);padding:0 18px}
+.ghost-btn{height:46px;border-radius:15px;background:#F1F2F8;color:#5D6472;font-weight:700;padding:0 18px}
+.detail-hero{padding:18px}
+.detail-title{font-size:21px;font-weight:800;line-height:1.45}
+.detail-tags{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+.teacher-row{margin-top:14px;display:flex;align-items:center;gap:12px}
+.avatar{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#5B5CEB,#7A55F7);color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
+.teacher-name{font-size:14px;font-weight:800}
+.teacher-dept{font-size:11px;color:var(--muted);margin-top:4px}
+.info-card{margin-top:12px;padding:16px}
+.info-card h4{margin:0 0 10px;font-size:15px}
+.info-card p{margin:0;color:#5F6676;line-height:1.75;font-size:12px}
+.kv-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #EEF0F4;font-size:12px}
+.kv-row:last-child{border-bottom:0}
+.kv-label{color:#89909F}
+.kv-value{font-weight:700;text-align:right}
+.sticky-action{position:absolute;left:0;right:0;bottom:78px;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;gap:10px;z-index:3;backdrop-filter:blur(8px)}
+.sticky-action .primary-btn{flex:1}
+.selection-success{padding:20px;background:linear-gradient(145deg,#F0EFFF,#F8F7FF);text-align:center}
+.success-mark{width:64px;height:64px;border-radius:21px;background:linear-gradient(135deg,#5B5CEB,#7657F6);color:#fff;display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 10px 22px rgba(91,92,235,.22)}
+.success-title{font-size:18px;font-weight:900}
+.success-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.selection-card{margin-top:12px;padding:16px}
+.status-line{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.green-pill{height:25px;padding:0 9px;border-radius:999px;background:#E7F9F1;color:#0AA46E;font-size:10px;font-weight:800;display:flex;align-items:center}
+.selection-topic{font-size:17px;font-weight:800;line-height:1.5}
+
+/* Admin */
+.admin-wrap{width:100vw;min-width:1120px;height:100vh;min-height:720px;background:#F4F6FA}
+.admin-app{width:100%;height:100%;display:grid;grid-template-columns:216px 1fr;background:#F4F6FA}
+.admin-side{background:#172033;color:#C7D0E2;padding:18px 12px;display:flex;flex-direction:column}
+.admin-logo{height:48px;display:flex;align-items:center;gap:10px;padding:0 10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;font-weight:800;color:#fff}
+.logo-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#5B5CEB,#357DF5);display:grid;place-items:center;color:#fff}
+.admin-nav{margin-top:14px;display:flex;flex-direction:column;gap:4px}
+.admin-nav-item{height:42px;border-radius:9px;background:transparent;color:#AEB9CF;display:flex;align-items:center;gap:10px;padding:0 11px;font-size:12px;text-align:left}
+.admin-nav-item svg{width:17px;height:17px}
+.admin-nav-item.active{background:linear-gradient(90deg,rgba(91,92,235,.34),rgba(91,92,235,.08));color:#fff;border-left:3px solid #7770FF;padding-left:8px}
+.admin-side-bottom{margin-top:auto;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#7E8AA2;line-height:1.7}
+.admin-main{min-width:0;display:flex;flex-direction:column}
+.admin-top{height:62px;background:#fff;border-bottom:1px solid #E8EBF1;display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex:none}
+.breadcrumb{display:flex;align-items:center;gap:8px;font-size:12px;color:#89909F}
+.breadcrumb b{color:#2C3140}
+.admin-user{display:flex;align-items:center;gap:10px;font-size:12px;color:#586071}
+.admin-avatar{width:32px;height:32px;border-radius:10px;background:#ECEBFF;color:var(--primary);display:grid;place-items:center;font-weight:800}
+.admin-content{padding:20px 22px;overflow:auto;flex:1}
+.admin-page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:15px}
+.admin-page-head h2{font-size:20px;margin:0}
+.admin-page-head p{font-size:11px;color:#89909F;margin:5px 0 0}
+.admin-actions{display:flex;gap:8px}
+.admin-btn{height:34px;padding:0 13px;border-radius:8px;font-size:11px;font-weight:700;background:#fff;color:#5F6676;border:1px solid #E1E5ED;display:inline-flex;align-items:center;gap:6px}
+.admin-btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.admin-btn.danger{color:#D94854;border-color:#F2C7CB;background:#FFF9F9}
+.admin-btn.success{color:#07966A;border-color:#BCE9D9;background:#F3FFFA}
+.admin-card{background:#fff;border:1px solid #E7EAF1;border-radius:13px;box-shadow:0 4px 14px rgba(31,44,83,.04)}
+.admin-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{padding:14px 15px;min-height:90px}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;color:#858C9B;font-size:10px}
+.kpi-icon{width:28px;height:28px;border-radius:9px;background:#EFEEFF;color:var(--primary);display:grid;place-items:center}
+.kpi-value{font-size:24px;font-weight:900;margin-top:6px}
+.kpi-foot{font-size:10px;color:#8B92A0;margin-top:5px}
+.filter-card{padding:12px 14px;margin-bottom:12px;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:9px;color:#848B9A}
+.admin-input,.admin-select{height:32px;min-width:138px;border:1px solid #DDE2EA;border-radius:8px;background:#fff;padding:0 10px;font-size:10px;color:#4C5363;outline:0}
+.admin-input.wide{min-width:220px}
+.table-card{overflow:hidden}
+.table-tools{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ECEEF3}
+.table-tools .left{font-size:11px;font-weight:800}
+.table-tools .right{font-size:9px;color:#8E95A3}
+.data-table{width:100%;border-collapse:collapse;font-size:10px}
+.data-table th{background:#F7F8FB;color:#757D8D;text-align:left;font-weight:700;padding:10px 12px;border-bottom:1px solid #E8EBF1;white-space:nowrap}
+.data-table td{padding:11px 12px;border-bottom:1px solid #EEF0F4;color:#4D5565;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:0}
+.cell-title{font-weight:700;color:#2B3140}
+.status-tag{height:22px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;font-size:9px;font-weight:700;background:#EAF8F2;color:#07996A}
+.status-tag.gray{background:#F0F1F4;color:#7B8291}
+.status-tag.orange{background:#FFF3E6;color:#D77A19}
+.status-tag.red{background:#FFF0F1;color:#DA4552}
+.op-links{display:flex;gap:9px;color:var(--primary);font-size:9px}
+.op-links span{cursor:pointer}
+.settings-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
+.form-card{padding:18px}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 20px}
+.form-item{display:flex;flex-direction:column;gap:6px}
+.form-item.full{grid-column:1/-1}
+.form-label{font-size:10px;color:#596171}
+.form-control{height:34px;border:1px solid #DDE2EA;border-radius:8px;padding:0 10px;font-size:10px;color:#4D5564;background:#fff}
+.form-control.textarea{height:76px;padding:9px 10px;line-height:1.5;resize:vertical}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #ECEEF3}
+.simple-panel{padding:16px}
+.simple-panel h3{font-size:13px;margin:0 0 12px}
+.flow-steps{display:flex;flex-direction:column;gap:12px}
+.flow-step{display:flex;align-items:flex-start;gap:10px}
+.step-no{width:25px;height:25px;border-radius:8px;background:#EFEEFF;color:var(--primary);display:grid;place-items:center;font-size:10px;font-weight:800;flex:none}
+.step-title{font-size:11px;font-weight:700}
+.step-desc{font-size:9px;color:#8B92A0;margin-top:3px;line-height:1.5}
+
+/* Overlay */
+.platform-role-switch{position:fixed;right:18px;top:14px;z-index:120;display:flex;gap:4px;padding:4px;background:rgba(16,20,38,.88);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 10px 28px rgba(16,20,38,.20);backdrop-filter:blur(10px)}
+.platform-role-switch button{height:30px;padding:0 11px;border-radius:8px;background:transparent;color:#BFC7DB;font-size:11px;font-weight:700}
+.platform-role-switch button.active{background:linear-gradient(135deg,#5B5CEB,#7755F6);color:#fff}
+.platform-role-switch .reset-demo{width:30px;padding:0}
+.toast{position:fixed;left:50%;top:28px;transform:translate(-50%,-12px);z-index:300;min-width:240px;max-width:min(520px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;background:#172033;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 14px 40px rgba(23,32,51,.25);opacity:0;pointer-events:none;transition:.22s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal-mask{position:fixed;inset:0;z-index:260;background:rgba(18,24,39,.42);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.modal{width:min(460px,100%);max-height:86vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 28px 80px rgba(18,24,39,.28)}
+.modal h3{margin:0;font-size:18px}
+.modal p{margin:10px 0 18px;color:#697184;font-size:13px;line-height:1.7}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-field{display:flex;flex-direction:column;gap:6px}
+.modal-field.full{grid-column:1/-1}
+.modal-field label{font-size:11px;color:#697184}
+.modal-field input,.modal-field select,.modal-field textarea{height:38px;border:1px solid #DDE2EA;border-radius:9px;padding:0 10px;font-size:12px}
+.modal-field textarea{height:80px;padding:9px 10px;resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.modal-actions button{height:38px;padding:0 16px;border-radius:10px;font-size:12px;font-weight:700}
+.modal-cancel{background:#F0F2F7;color:#687082}
+.modal-confirm{background:linear-gradient(135deg,#5B5CEB,#7755F6);color:#fff}
+.preview-box{margin-top:14px;border:1px solid #E5E8F0;border-radius:12px;overflow:hidden}
+.preview-box table{width:100%;border-collapse:collapse;font-size:10px}
+.preview-box th,.preview-box td{padding:8px;border-bottom:1px solid #EEF0F4;text-align:left}
+.preview-box th{background:#F7F8FB}
+.file-drop{height:92px;border:1px dashed #C8CEDA;border-radius:12px;background:#F8F9FC;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#697184;font-size:12px;gap:6px}
+.file-drop input{display:none}
+
+@media(max-width:640px){
+  html,body{background:#F5F7FC;overflow:hidden}
+  .stage{display:block;padding:0;overflow:hidden}
+  .phone-wrap{width:100vw;height:100vh;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+  .phone{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+  .platform-role-switch{top:auto;right:10px;bottom:88px;opacity:.92}
+  .platform-role-switch button{height:28px;padding:0 8px;font-size:10px}
+  .platform-role-switch .reset-demo{width:30px;padding:0}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h10a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M8 4.5v12.3A3.2 3.2 0 0011.2 20"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4L19 7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 14v5h14v-5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7.5 11.5L12 16l4.5-4.5"/><path d="M5 19h14"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+<symbol id="i-setting" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.4-2.4 1a7 7 0 00-1.7-1L14.5 3h-5l-.4 3.1a7 7 0 00-1.7 1L5 6.1 3 9.5 5 11a7 7 0 000 2l-2 1.5 2 3.4 2.4-1a7 7 0 001.7 1l.4 3.1h5l.4-3.1a7 7 0 001.7-1l2.4 1 2-3.4L19 13a7 7 0 000-1z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 9v5M12 17.5v.1"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.5 8a7 7 0 0111.7 1.2L20 12M4 12l1.8 2.8A7 7 0 0017.5 16"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol></defs></svg>
+
+<div id="app"></div>
+<div class="platform-role-switch">
+  <button data-role="student">学生端</button>
+  <button data-role="admin">管理端</button>
+  <button class="reset-demo" title="重置演示数据">↺</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const icon=n=>`<svg class="icon"><use href="#i-${n}"></use></svg>`;
+const STORAGE_KEY='thesis_light_flow_v3';
+
+const defaultState={
+  role:'student',
+  studentPage:'topics',
+  adminPage:'topics',
+  activeFilter:'all',
+  search:'',
+  selectedTopicId:null,
+  activity:{
+    name:'2027届本科毕业论文选题',
+    openAt:'2026-09-01 09:00',
+    closeAt:'2026-09-05 18:00',
+    status:'active',
+    note:'每名学生只能选择一个题目，选题成功后如需更换请联系管理人员。'
+  },
+  currentStudent:{
+    studentNo:'24104030204',
+    name:'黄坤',
+    majorCode:'080910T',
+    majorName:'数据科学与大数据技术',
+    grade:'2027届'
+  },
+  students:[
+    {studentNo:'24104030204',name:'黄坤',major:'数据科学与大数据技术',topicId:null},
+    {studentNo:'24104030205',name:'李晨',major:'数据科学与大数据技术',topicId:'T2027002'},
+    {studentNo:'24104030206',name:'陈琳',major:'数据科学与大数据技术',topicId:'T2027001'},
+    {studentNo:'24104030207',name:'周凯',major:'数据科学与大数据技术',topicId:null},
+    {studentNo:'24104030208',name:'刘欣',major:'数据科学与大数据技术',topicId:'T2027004'}
+  ],
+  topics:[
+    {id:'T2027001',title:'面向校园网络的异常流量检测与可视化分析',teacher:'张明',teacherNo:'T0018',department:'信息工程学院',major:'数据科学与大数据技术',majorCode:'080910T',type:'本专业',capacity:3,selected:1,status:'published',intro:'围绕校园网络流量采集、特征提取和异常检测方法展开研究，完成可视化分析原型，并对常见异常行为进行识别与验证。',requirements:'具备 Python 编程基础，了解机器学习基础算法，能够完成数据预处理、模型对比与系统演示。'},
+    {id:'T2027002',title:'基于大语言模型的网络钓鱼邮件识别研究',teacher:'李倩',teacherNo:'T0032',department:'数据科学系',major:'数据科学与大数据技术',majorCode:'080910T',type:'本专业',capacity:2,selected:1,status:'published',intro:'研究大语言模型在钓鱼邮件语义识别和风险判断中的应用，构建可解释的识别流程。',requirements:'具备 Python 和自然语言处理基础，能够完成数据集构建、模型调用和效果评估。'},
+    {id:'T2027003',title:'基于联邦学习的隐私保护数据分析研究',teacher:'陈晓',teacherNo:'T0128',department:'网络空间安全系',major:'不限专业',majorCode:'ALL',type:'不限专业',capacity:2,selected:2,status:'published',intro:'研究联邦学习在多方数据协同场景中的隐私保护机制，并完成实验对比与原型验证。',requirements:'了解机器学习基础概念，具有一定的 Python 实验能力。'},
+    {id:'T2027004',title:'校园数据治理质量评价指标体系设计',teacher:'王磊',teacherNo:'T0066',department:'数据治理研究室',major:'不限专业',majorCode:'ALL',type:'不限专业',capacity:4,selected:1,status:'published',intro:'面向高校数据治理场景，设计数据质量评价指标体系，并完成指标计算和可视化展示。',requirements:'具备数据库和数据分析基础，能够完成指标设计与案例分析。'}
+  ]
+};
+
+let state=loadState();
+let detailTopicId=null;
+
+function clone(obj){return JSON.parse(JSON.stringify(obj))}
+function loadState(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+    return saved?Object.assign(clone(defaultState),saved):clone(defaultState);
+  }catch(e){return clone(defaultState)}
+}
+function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+function showToast(message){
+  const el=document.getElementById('toast');
+  el.textContent=message;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+function showModal(inner){
+  const mask=document.createElement('div');
+  mask.className='modal-mask';
+  mask.innerHTML=`<div class="modal">${inner}</div>`;
+  document.body.appendChild(mask);
+  mask.addEventListener('click',e=>{if(e.target===mask)mask.remove()});
+  return mask;
+}
+function closeModal(mask){mask&&mask.remove()}
+function activityLabel(){
+  return state.activity.status==='active'?'进行中':state.activity.status==='ended'?'已结束':'未开放';
+}
+function topicRemain(t){return Math.max(0,Number(t.capacity)-Number(t.selected))}
+function currentSelection(){
+  const student=state.students.find(s=>s.studentNo===state.currentStudent.studentNo);
+  if(!student||!student.topicId)return null;
+  return state.topics.find(t=>t.id===student.topicId)||null;
+}
+function setRole(role){
+  state.role=role;
+  if(role==='student'&&!['topics','detail','mine'].includes(state.studentPage))state.studentPage='topics';
+  if(role==='admin'&&!['topics','selection','results'].includes(state.adminPage))state.adminPage='topics';
+  saveState();render();
+}
+function mobileHeader(title,back=false){
+  return `<div class="mobile-topbar">${back?`<button class="mobile-back" id="mobileBack">${icon('back')}</button>`:''}<div class="mobile-title">${title}</div><div class="mobile-more">···</div></div>`;
+}
+function mobileBottom(active){
+  return `<div class="mobile-bottom">
+    <button class="tab-item ${active==='topics'?'active':''}" data-tab="topics">${icon('book')}<span>选题</span></button>
+    <button class="tab-item ${active==='mine'?'active':''}" data-tab="mine">${icon('user')}<span>我的选题</span></button>
+  </div>`;
+}
+function topicStatus(t){
+  const mine=currentSelection();
+  if(mine&&mine.id===t.id)return {label:'已选中',cls:'mine'};
+  if(t.status!=='published'||state.activity.status!=='active')return {label:'已关闭',cls:'closed'};
+  if(topicRemain(t)<=0)return {label:'已满',cls:'full'};
+  return {label:'可选',cls:''};
+}
+function visibleTopics(){
+  const keyword=state.search.trim().toLowerCase();
+  return state.topics.filter(t=>{
+    const matchesMajor=t.majorCode===state.currentStudent.majorCode||t.majorCode==='ALL';
+    if(!matchesMajor)return false;
+    if(keyword&&!`${t.id}${t.title}${t.teacher}${t.major}`.toLowerCase().includes(keyword))return false;
+    if(state.activeFilter==='available'&&topicRemain(t)<=0)return false;
+    if(state.activeFilter==='major'&&t.majorCode!==state.currentStudent.majorCode)return false;
+    if(state.activeFilter==='allmajor'&&t.majorCode!=='ALL')return false;
+    return true;
+  });
+}
+function renderStudentTopics(){
+  const selection=currentSelection();
+  const topics=visibleTopics();
+  return `<div class="phone-wrap"><div class="phone"><div class="phone-content">
+    ${mobileHeader('毕业论文选题')}
+    <div class="mobile-scroll">
+      <div class="hero-card">
+        <div class="hero-top"><span class="hero-kicker">${state.currentStudent.grade}本科生</span><span class="status-pill ${state.activity.status!=='active'?'closed':''}">${activityLabel()}</span></div>
+        <div class="hero-main"><div class="hero-title">${state.activity.name}</div><div class="hero-sub">${state.activity.openAt} 至 ${state.activity.closeAt}</div></div>
+        <div class="hero-foot"><div><div class="hero-major">${state.currentStudent.majorName}</div><div class="hero-student">${state.currentStudent.name} · ${state.currentStudent.studentNo}</div></div><div class="deadline">当前状态<b>${selection?'已完成选题':'尚未选题'}</b></div></div>
+      </div>
+      <div class="section-head"><div class="section-title">可选论文题目</div><div class="section-meta">${topics.length} 个</div></div>
+      <div class="search-box">${icon('search')}<input id="studentSearch" value="${escapeHtml(state.search)}" placeholder="搜索题目或指导教师"></div>
+      <div class="chips">
+        ${[['all','全部'],['available','有名额'],['major','本专业'],['allmajor','不限专业']].map(x=>`<button class="chip ${state.activeFilter===x[0]?'active':''}" data-filter="${x[0]}">${x[1]}</button>`).join('')}
+      </div>
+      <div class="topic-list">
+        ${topics.length?topics.map(renderStudentTopicCard).join(''):`<div class="white-card empty-card"><div class="empty-icon">${icon('search')}</div><h3>没有匹配的题目</h3><p>请更换搜索关键词或筛选条件。</p></div>`}
+      </div>
+    </div>
+    ${mobileBottom('topics')}
+  </div></div></div>`;
+}
+function renderStudentTopicCard(t){
+  const s=topicStatus(t);
+  const canChoose=s.label==='可选'&&!currentSelection();
+  return `<div class="white-card topic-card" data-topic="${t.id}">
+    <div class="topic-head"><div class="topic-title">${escapeHtml(t.title)}</div><span class="topic-status ${s.cls}">${s.label}</span></div>
+    <div class="topic-meta"><span>指导教师：${escapeHtml(t.teacher)}</span><span>${escapeHtml(t.department)}</span></div>
+    <div class="topic-tags"><span class="tag">${escapeHtml(t.type)}</span><span class="tag blue">${escapeHtml(t.major)}</span></div>
+    <div class="topic-foot"><span class="remain">剩余名额 <b>${topicRemain(t)}</b>/${t.capacity}</span><div class="card-actions"><button class="small-btn" data-action="detail" data-id="${t.id}">详情</button><button class="small-btn primary" data-action="choose" data-id="${t.id}" ${canChoose?'':'disabled'}>${currentSelection()?'已选其他题目':s.label==='可选'?'立即选题':s.label}</button></div></div>
+  </div>`;
+}
+function renderStudentDetail(){
+  const t=state.topics.find(x=>x.id===detailTopicId)||state.topics[0];
+  const s=topicStatus(t);
+  const canChoose=s.label==='可选'&&!currentSelection();
+  return `<div class="phone-wrap"><div class="phone"><div class="phone-content">
+    ${mobileHeader('题目详情',true)}
+    <div class="mobile-scroll" style="padding-bottom:150px">
+      <div class="white-card detail-hero">
+        <div class="detail-title">${escapeHtml(t.title)}</div>
+        <div class="detail-tags"><span class="tag">${escapeHtml(t.type)}</span><span class="tag blue">${escapeHtml(t.major)}</span><span class="topic-status ${s.cls}">${s.label}</span></div>
+        <div class="teacher-row"><div class="avatar">${escapeHtml(t.teacher.slice(0,1))}</div><div><div class="teacher-name">${escapeHtml(t.teacher)} · 指导教师</div><div class="teacher-dept">${escapeHtml(t.department)}</div></div></div>
+      </div>
+      <div class="white-card info-card"><h4>题目简介</h4><p>${escapeHtml(t.intro)}</p></div>
+      <div class="white-card info-card"><h4>主要要求</h4><p>${escapeHtml(t.requirements||'暂无补充要求')}</p></div>
+      <div class="white-card info-card">
+        <div class="kv-row"><span class="kv-label">题目编号</span><span class="kv-value">${t.id}</span></div>
+        <div class="kv-row"><span class="kv-label">适用专业</span><span class="kv-value">${escapeHtml(t.major)}</span></div>
+        <div class="kv-row"><span class="kv-label">题目容量</span><span class="kv-value">${t.capacity}人（剩余${topicRemain(t)}人）</span></div>
+        <div class="kv-row"><span class="kv-label">选题截止</span><span class="kv-value">${state.activity.closeAt}</span></div>
+      </div>
+    </div>
+    <div class="sticky-action"><button class="ghost-btn" id="detailBackBtn">返回列表</button><button class="primary-btn" id="chooseFromDetail" ${canChoose?'':'disabled'}>${currentSelection()?'已完成选题':s.label==='可选'?'立即选题':s.label}</button></div>
+    ${mobileBottom('topics')}
+  </div></div></div>`;
+}
+function renderStudentMine(){
+  const t=currentSelection();
+  return `<div class="phone-wrap"><div class="phone"><div class="phone-content">
+    ${mobileHeader('我的选题')}
+    <div class="mobile-scroll">
+      ${t?`<div class="white-card selection-success"><div class="success-mark">${icon('check')}</div><div class="success-title">选题成功</div><div class="success-sub">结果已保存，刷新或更换设备后仍可查看</div></div>
+      <div class="white-card selection-card">
+        <div class="status-line"><span style="font-size:11px;color:#808797">当前选题</span><span class="green-pill">已选中</span></div>
+        <div class="selection-topic">${escapeHtml(t.title)}</div>
+        <div class="teacher-row"><div class="avatar">${escapeHtml(t.teacher.slice(0,1))}</div><div><div class="teacher-name">${escapeHtml(t.teacher)}</div><div class="teacher-dept">${escapeHtml(t.department)}</div></div></div>
+        <div style="margin-top:10px">
+          <div class="kv-row"><span class="kv-label">学号</span><span class="kv-value">${state.currentStudent.studentNo}</span></div>
+          <div class="kv-row"><span class="kv-label">专业</span><span class="kv-value">${state.currentStudent.majorName}</span></div>
+          <div class="kv-row"><span class="kv-label">题目编号</span><span class="kv-value">${t.id}</span></div>
+          <div class="kv-row"><span class="kv-label">选题时间</span><span class="kv-value">${state.selectionTime||'2026-09-01 09:01:26'}</span></div>
+        </div>
+      </div>
+      <div class="white-card info-card"><h4>调整说明</h4><p>学生端不提供自行取消或更换题目功能。如确有误选，请联系管理人员在后台取消后重新选择。</p></div>
+      <button class="primary-btn" id="mineViewDetail" style="width:100%;margin-top:14px">查看题目详情</button>`:
+      `<div class="white-card empty-card"><div class="empty-icon">${icon('book')}</div><h3>你还没有完成选题</h3><p>系统已根据你的专业自动匹配可选题目，进入列表即可直接查看和选择。</p><button class="primary-btn" id="startChoose" style="width:100%">开始选题</button></div>`}
+    </div>
+    ${mobileBottom('mine')}
+  </div></div></div>`;
+}
+function renderStudent(){
+  if(state.studentPage==='detail')return renderStudentDetail();
+  if(state.studentPage==='mine')return renderStudentMine();
+  return renderStudentTopics();
+}
+
+const adminMenu=[
+  ['topics','题目管理','book'],
+  ['selection','选题管理','setting'],
+  ['results','选题结果','chart']
+];
+function adminShell(active,content){
+  const title=active==='topics'?'题目管理':active==='selection'?'选题管理':'选题结果';
+  return `<div class="admin-wrap"><div class="admin-app">
+    <aside class="admin-side">
+      <div class="admin-logo"><span class="logo-mark">论</span><span>毕业论文选题管理</span></div>
+      <nav class="admin-nav">${adminMenu.map(m=>`<button class="admin-nav-item ${active===m[0]?'active':''}" data-admin-page="${m[0]}">${icon(m[2])}<span>${m[1]}</span></button>`).join('')}</nav>
+      <div class="admin-side-bottom">轻量直接选题模式<br>导入题目 → 学生选题 → 导出结果</div>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-top"><div class="breadcrumb"><span>教学管理</span><span>/</span><b>${title}</b></div><div class="admin-user"><span>网络空间安全学院管理员</span><div class="admin-avatar">管</div></div></header>
+      <section class="admin-content">${content}</section>
+    </main>
+  </div></div>`;
+}
+function pageHead(title,sub,actions=''){
+  return `<div class="admin-page-head"><div><h2>${title}</h2><p>${sub}</p></div><div class="admin-actions">${actions}</div></div>`;
+}
+function tableWrap(heads,rows,label='数据列表'){
+  return `<div class="admin-card table-card"><div class="table-tools"><div class="left">${label}</div><div class="right">共 ${rows.length} 条记录</div></div><table class="data-table"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+function renderAdminTopics(){
+  const rows=state.topics.map(t=>`<tr>
+    <td>${t.id}</td><td><span class="cell-title">${escapeHtml(t.title)}</span></td><td>${escapeHtml(t.teacher)}</td><td>${escapeHtml(t.major)}</td>
+    <td>${t.selected}/${t.capacity}</td><td><span class="status-tag ${t.status==='published'?'':'gray'}">${t.status==='published'?'已发布':'未发布'}</span></td>
+    <td><span class="op-links"><span data-topic-view="${t.id}">查看</span><span data-topic-edit="${t.id}">编辑</span><span data-topic-toggle="${t.id}">${t.status==='published'?'关闭':'发布'}</span></span></td>
+  </tr>`);
+  return adminShell('topics',
+    pageHead('题目管理','通过 Excel 导入或单条维护论文题目，发布后学生即可查看',
+      `<button class="admin-btn" id="downloadTemplate">${icon('download')} 下载模板</button>
+       <button class="admin-btn" id="importTopics">${icon('upload')} 导入题目</button>
+       <button class="admin-btn primary" id="addTopic">${icon('plus')} 新增题目</button>`)+
+    `<div class="admin-card filter-card">
+      <div class="field"><label>关键词</label><input class="admin-input wide" id="adminTopicKeyword" placeholder="题目名称 / 指导教师"></div>
+      <div class="field"><label>适用专业</label><select class="admin-select"><option>全部专业</option><option>数据科学与大数据技术</option><option>不限专业</option></select></div>
+      <div class="field"><label>状态</label><select class="admin-select"><option>全部状态</option><option>已发布</option><option>未发布</option></select></div>
+      <button class="admin-btn primary" id="adminTopicSearch">查询</button>
+    </div>`+
+    tableWrap(['题目编号','题目名称','指导教师','适用专业','已选/容量','状态','操作'],rows,'题目列表')
+  );
+}
+function selectedCount(){return state.students.filter(s=>s.topicId).length}
+function totalCapacity(){return state.topics.filter(t=>t.status==='published').reduce((a,t)=>a+Number(t.capacity),0)}
+function usedCapacity(){return state.topics.reduce((a,t)=>a+Number(t.selected),0)}
+function renderAdminSelection(){
+  const studentRows=state.students.map(s=>{
+    const t=state.topics.find(x=>x.id===s.topicId);
+    return `<tr><td>${s.studentNo}</td><td><span class="cell-title">${escapeHtml(s.name)}</span></td><td>${escapeHtml(s.major)}</td><td>${t?'<span class="status-tag">已选</span>':'<span class="status-tag orange">未选</span>'}</td><td>${t?escapeHtml(t.title):'-'}</td><td>${t?escapeHtml(t.teacher):'-'}</td><td><span class="op-links">${t?`<span data-admin-cancel="${s.studentNo}">取消选题</span>`:`<span data-admin-assign="${s.studentNo}">管理员代选</span>`}</span></td></tr>`;
+  });
+  return adminShell('selection',
+    pageHead('选题管理','设置开放时间、发布选题并查看学生完成情况',
+      `<button class="admin-btn" id="saveActivity">保存设置</button>
+       <button class="admin-btn ${state.activity.status==='active'?'danger':'primary'}" id="toggleActivity">${state.activity.status==='active'?'结束选题':'发布选题'}</button>`)+
+    `<div class="admin-kpis">
+      ${kpiCard('参与学生',state.students.length,'当前专业范围','user')}
+      ${kpiCard('已选学生',selectedCount(),`${Math.round(selectedCount()/state.students.length*100)}% 完成率`,'check')}
+      ${kpiCard('未选学生',state.students.length-selectedCount(),'可管理员代选','alert')}
+      ${kpiCard('剩余总名额',Math.max(0,totalCapacity()-usedCapacity()),`${usedCapacity()}/${totalCapacity()} 已占用`,'book')}
+    </div>
+    <div class="settings-grid">
+      <div class="admin-card form-card">
+        <div class="form-grid">
+          <div class="form-item full"><label class="form-label">选题名称</label><input class="form-control" id="activityName" value="${escapeHtml(state.activity.name)}"></div>
+          <div class="form-item"><label class="form-label">开放时间</label><input class="form-control" id="activityOpen" value="${escapeHtml(state.activity.openAt)}"></div>
+          <div class="form-item"><label class="form-label">截止时间</label><input class="form-control" id="activityClose" value="${escapeHtml(state.activity.closeAt)}"></div>
+          <div class="form-item full"><label class="form-label">选题说明</label><textarea class="form-control textarea" id="activityNote">${escapeHtml(state.activity.note)}</textarea></div>
+        </div>
+      </div>
+      <div class="admin-card simple-panel">
+        <h3>本系统业务流程</h3>
+        <div class="flow-steps">
+          ${flowStep(1,'导入并发布题目','题目发布后，学生端按专业自动展示。')}
+          ${flowStep(2,'开放学生选题','学生直接确认，后端实时控制容量。')}
+          ${flowStep(3,'查看进度','在本页查看已选、未选和剩余名额。')}
+          ${flowStep(4,'结束并导出','选题结束后到“选题结果”导出 Excel。')}
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px">${tableWrap(['学号','姓名','专业','状态','已选题目','指导教师','操作'],studentRows,'学生选题情况')}</div>`
+  );
+}
+function renderAdminResults(){
+  const rows=state.students.filter(s=>s.topicId).map(s=>{
+    const t=state.topics.find(x=>x.id===s.topicId);
+    return `<tr><td>${s.studentNo}</td><td><span class="cell-title">${escapeHtml(s.name)}</span></td><td>${escapeHtml(s.major)}</td><td>${t.id}</td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.teacher)}</td><td>${s.studentNo===state.currentStudent.studentNo?(state.selectionTime||'2026-09-01 09:01:26'):'2026-09-01 09:12:08'}</td></tr>`;
+  });
+  return adminShell('results',
+    pageHead('选题结果','查看最终选题数据并导出结果或未选学生名单',
+      `<button class="admin-btn" id="exportUnselected">${icon('download')} 导出未选学生</button>
+       <button class="admin-btn primary" id="exportResults">${icon('download')} 导出选题结果</button>`)+
+    `<div class="admin-kpis">
+      ${kpiCard('已选学生',selectedCount(),'最终结果记录','check')}
+      ${kpiCard('未选学生',state.students.length-selectedCount(),'需继续提醒','alert')}
+      ${kpiCard('选题完成率',`${Math.round(selectedCount()/state.students.length*100)}%`,'按当前参与名单','chart')}
+      ${kpiCard('已满题目',state.topics.filter(t=>topicRemain(t)<=0).length,'容量已用完','book')}
+    </div>
+    <div class="admin-card filter-card">
+      <div class="field"><label>学生关键词</label><input class="admin-input wide" placeholder="学号 / 姓名"></div>
+      <div class="field"><label>专业</label><select class="admin-select"><option>全部专业</option><option>数据科学与大数据技术</option></select></div>
+      <div class="field"><label>指导教师</label><input class="admin-input" placeholder="教师姓名"></div>
+      <button class="admin-btn primary" id="resultSearch">查询</button>
+    </div>`+
+    tableWrap(['学号','姓名','专业','题目编号','题目名称','指导教师','选题时间'],rows,'最终选题结果')
+  );
+}
+function kpiCard(label,value,foot,ico){
+  return `<div class="admin-card kpi"><div class="kpi-top"><span>${label}</span><span class="kpi-icon">${icon(ico)}</span></div><div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
+}
+function flowStep(n,title,desc){
+  return `<div class="flow-step"><span class="step-no">${n}</span><div><div class="step-title">${title}</div><div class="step-desc">${desc}</div></div></div>`;
+}
+function renderAdmin(){
+  if(state.adminPage==='selection')return renderAdminSelection();
+  if(state.adminPage==='results')return renderAdminResults();
+  return renderAdminTopics();
+}
+function render(){
+  document.getElementById('app').innerHTML=`<main class="stage">${state.role==='student'?renderStudent():renderAdmin()}</main>`;
+  document.body.dataset.platformMode=state.role;
+  document.querySelectorAll('.platform-role-switch [data-role]').forEach(b=>b.classList.toggle('active',b.dataset.role===state.role));
+  bindEvents();
+}
+function bindEvents(){
+  document.querySelectorAll('.platform-role-switch [data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));
+  document.querySelector('.reset-demo').onclick=()=>confirmReset();
+
+  document.querySelectorAll('[data-admin-page]').forEach(b=>b.onclick=()=>{state.adminPage=b.dataset.adminPage;saveState();render()});
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.studentPage=b.dataset.tab;saveState();render()});
+
+  if(state.role==='student'){
+    const search=document.getElementById('studentSearch');
+    if(search)search.oninput=e=>{state.search=e.target.value;saveState();render()};
+    document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{state.activeFilter=b.dataset.filter;saveState();render()});
+    document.querySelectorAll('[data-action="detail"]').forEach(b=>b.onclick=()=>openDetail(b.dataset.id));
+    document.querySelectorAll('[data-action="choose"]').forEach(b=>b.onclick=()=>showChooseConfirm(b.dataset.id));
+    const back=document.getElementById('mobileBack');if(back)back.onclick=()=>{state.studentPage='topics';saveState();render()};
+    const detailBack=document.getElementById('detailBackBtn');if(detailBack)detailBack.onclick=()=>{state.studentPage='topics';saveState();render()};
+    const chooseDetail=document.getElementById('chooseFromDetail');if(chooseDetail)chooseDetail.onclick=()=>showChooseConfirm(detailTopicId);
+    const start=document.getElementById('startChoose');if(start)start.onclick=()=>{state.studentPage='topics';saveState();render()};
+    const view=document.getElementById('mineViewDetail');if(view)view.onclick=()=>{const t=currentSelection();if(t)openDetail(t.id)};
+  }else{
+    bindAdminEvents();
+  }
+}
+function openDetail(id){
+  detailTopicId=id;
+  state.studentPage='detail';
+  saveState();render();
+}
+function showChooseConfirm(id){
+  const t=state.topics.find(x=>x.id===id);
+  if(!t)return;
+  if(currentSelection()){showToast('你已经完成选题，如需更换请联系管理人员');return}
+  if(state.activity.status!=='active'){showToast('当前选题活动未开放或已结束');return}
+  if(t.status!=='published'||topicRemain(t)<=0){showToast('该题目当前不可选');return}
+  const mask=showModal(`<h3>确认选择该论文题目？</h3>
+    <p>确认后将直接形成正式选题结果，学生端不能自行取消。系统会在提交时重新校验剩余名额。</p>
+    <div class="white-card" style="padding:14px;box-shadow:none">
+      <div style="font-size:14px;font-weight:800;line-height:1.5">${escapeHtml(t.title)}</div>
+      <div style="font-size:12px;color:#72798A;margin-top:8px">指导教师：${escapeHtml(t.teacher)}　剩余名额：${topicRemain(t)}</div>
+    </div>
+    <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">确认选题</button></div>`);
+  mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+  mask.querySelector('.modal-confirm').onclick=()=>{closeModal(mask);confirmChoose(t)};
+}
+function confirmChoose(t){
+  const existing=currentSelection();
+  if(existing){showToast('提交失败：你已经选择了其他题目');return}
+  if(state.activity.status!=='active'||t.status!=='published'||topicRemain(t)<=0){showToast('提交失败：题目已满或选题已结束');render();return}
+  const student=state.students.find(s=>s.studentNo===state.currentStudent.studentNo);
+  student.topicId=t.id;
+  t.selected+=1;
+  state.selectedTopicId=t.id;
+  state.selectionTime=formatNow();
+  state.studentPage='mine';
+  saveState();render();showToast('选题成功，结果已保存');
+}
+function bindAdminEvents(){
+  if(state.adminPage==='topics'){
+    const dl=document.getElementById('downloadTemplate');if(dl)dl.onclick=downloadTemplate;
+    const imp=document.getElementById('importTopics');if(imp)imp.onclick=openImportModal;
+    const add=document.getElementById('addTopic');if(add)add.onclick=()=>openTopicForm();
+    const query=document.getElementById('adminTopicSearch');if(query)query.onclick=()=>showToast('筛选条件已应用');
+    document.querySelectorAll('[data-topic-view]').forEach(x=>x.onclick=()=>openTopicPreview(x.dataset.topicView));
+    document.querySelectorAll('[data-topic-edit]').forEach(x=>x.onclick=()=>openTopicForm(x.dataset.topicEdit));
+    document.querySelectorAll('[data-topic-toggle]').forEach(x=>x.onclick=()=>toggleTopic(x.dataset.topicToggle));
+  }
+  if(state.adminPage==='selection'){
+    const save=document.getElementById('saveActivity');if(save)save.onclick=saveActivity;
+    const toggle=document.getElementById('toggleActivity');if(toggle)toggle.onclick=toggleActivity;
+    document.querySelectorAll('[data-admin-cancel]').forEach(x=>x.onclick=()=>adminCancelSelection(x.dataset.adminCancel));
+    document.querySelectorAll('[data-admin-assign]').forEach(x=>x.onclick=()=>adminAssignSelection(x.dataset.adminAssign));
+  }
+  if(state.adminPage==='results'){
+    const ex=document.getElementById('exportResults');if(ex)ex.onclick=exportResults;
+    const eu=document.getElementById('exportUnselected');if(eu)eu.onclick=exportUnselected;
+    const qs=document.getElementById('resultSearch');if(qs)qs.onclick=()=>showToast('结果筛选条件已应用');
+  }
+}
+function downloadTemplate(){
+  const rows=[['题目编号','题目名称','指导教师姓名','指导教师工号','适用专业编码','适用专业名称','题目简介','主要要求','题目容量'],
+    ['T2027999','示例论文题目','张老师','T0001','080910T','数据科学与大数据技术','填写题目简介','填写主要要求','2']];
+  downloadCsv('毕业论文题目导入模板.csv',rows);
+  showToast('题目导入模板已下载');
+}
+function openImportModal(){
+  const mask=showModal(`<h3>导入论文题目</h3><p>支持选择 Excel 或 CSV 文件。单文件演示版会读取 CSV；选择 Excel 时展示示例预览。</p>
+    <label class="file-drop" id="fileDrop">${icon('upload')}<b>点击选择题目文件</b><span>.xlsx / .xls / .csv</span><input id="topicFileInput" type="file" accept=".xlsx,.xls,.csv"></label>
+    <div id="importPreview"></div>
+    <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm" id="confirmImport" disabled>确认导入</button></div>`);
+  let parsed=[];
+  mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+  const input=mask.querySelector('#topicFileInput');
+  mask.querySelector('#fileDrop').onclick=()=>input.click();
+  input.onchange=async()=>{
+    const file=input.files[0];if(!file)return;
+    if(file.name.toLowerCase().endsWith('.csv')){
+      const text=await file.text();
+      parsed=parseCsvTopics(text);
+    }else{
+      parsed=[
+        {id:'T2027051',title:'基于机器学习的学生行为分析研究',teacher:'赵老师',teacherNo:'T0201',department:'数据科学系',major:'数据科学与大数据技术',majorCode:'080910T',type:'本专业',capacity:2,selected:0,status:'draft',intro:'导入示例题目。',requirements:'具备 Python 基础。'},
+        {id:'T2027052',title:'高校数据可视化平台设计与实现',teacher:'钱老师',teacherNo:'T0202',department:'信息工程学院',major:'不限专业',majorCode:'ALL',type:'不限专业',capacity:3,selected:0,status:'draft',intro:'导入示例题目。',requirements:'具备前端开发基础。'}
+      ];
+    }
+    mask.querySelector('#importPreview').innerHTML=renderImportPreview(parsed,file.name);
+    mask.querySelector('#confirmImport').disabled=parsed.length===0;
+  };
+  mask.querySelector('#confirmImport').onclick=()=>{
+    parsed.forEach(t=>{if(!state.topics.some(x=>x.id===t.id))state.topics.push(t)});
+    saveState();closeModal(mask);render();showToast(`成功导入 ${parsed.length} 条题目，默认为未发布状态`);
+  };
+}
+function renderImportPreview(items,fileName){
+  return `<div style="font-size:11px;color:#697184;margin-top:14px">文件：${escapeHtml(fileName)}　可导入：${items.length} 条</div>
+  <div class="preview-box"><table><thead><tr><th>编号</th><th>题目</th><th>教师</th><th>容量</th></tr></thead><tbody>
+  ${items.slice(0,5).map(t=>`<tr><td>${t.id}</td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.teacher)}</td><td>${t.capacity}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function parseCsvTopics(text){
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);
+  if(lines.length<2)return [];
+  return lines.slice(1).map((line,i)=>{
+    const c=parseCsvLine(line);
+    return {id:c[0]||`IMP${Date.now()}${i}`,title:c[1]||'未命名题目',teacher:c[2]||'未填写',teacherNo:c[3]||'',department:'',majorCode:c[4]||'ALL',major:c[5]||'不限专业',type:(c[4]||'ALL')==='ALL'?'不限专业':'本专业',intro:c[6]||'',requirements:c[7]||'',capacity:Math.max(1,Number(c[8])||1),selected:0,status:'draft'};
+  });
+}
+function parseCsvLine(line){
+  const out=[];let cur='';let quote=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch==='"'&&line[i+1]==='"'){cur+='"';i++}
+    else if(ch==='"'){quote=!quote}
+    else if(ch===','&&!quote){out.push(cur);cur=''}
+    else cur+=ch;
+  }
+  out.push(cur);return out;
+}
+function openTopicPreview(id){
+  const t=state.topics.find(x=>x.id===id);if(!t)return;
+  const mask=showModal(`<h3>${escapeHtml(t.title)}</h3><p>题目编号：${t.id}　指导教师：${escapeHtml(t.teacher)}　适用专业：${escapeHtml(t.major)}</p>
+    <div class="white-card" style="padding:14px;box-shadow:none"><b style="font-size:12px">题目简介</b><div style="font-size:12px;color:#697184;line-height:1.7;margin-top:7px">${escapeHtml(t.intro)}</div></div>
+    <div class="modal-actions"><button class="modal-confirm">关闭</button></div>`);
+  mask.querySelector('.modal-confirm').onclick=()=>closeModal(mask);
+}
+function openTopicForm(id){
+  const t=id?state.topics.find(x=>x.id===id):null;
+  const mask=showModal(`<h3>${t?'编辑题目':'新增题目'}</h3>
+    <div class="modal-grid" style="margin-top:16px">
+      <div class="modal-field"><label>题目编号</label><input id="fId" value="${escapeHtml(t?t.id:'T2027'+String(state.topics.length+1).padStart(3,'0'))}" ${t?'disabled':''}></div>
+      <div class="modal-field"><label>指导教师</label><input id="fTeacher" value="${escapeHtml(t?t.teacher:'')}"></div>
+      <div class="modal-field full"><label>题目名称</label><input id="fTitle" value="${escapeHtml(t?t.title:'')}"></div>
+      <div class="modal-field"><label>适用专业</label><select id="fMajor"><option value="080910T" ${(t?t.majorCode:'')==='080910T'?'selected':''}>数据科学与大数据技术</option><option value="ALL" ${(t?t.majorCode:'')==='ALL'?'selected':''}>不限专业</option></select></div>
+      <div class="modal-field"><label>题目容量</label><input id="fCapacity" type="number" min="1" value="${t?t.capacity:1}"></div>
+      <div class="modal-field full"><label>题目简介</label><textarea id="fIntro">${escapeHtml(t?t.intro:'')}</textarea></div>
+      <div class="modal-field full"><label>主要要求</label><textarea id="fReq">${escapeHtml(t?t.requirements:'')}</textarea></div>
+    </div>
+    <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">保存题目</button></div>`);
+  mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+  mask.querySelector('.modal-confirm').onclick=()=>{
+    const majorCode=mask.querySelector('#fMajor').value;
+    const data={id:mask.querySelector('#fId').value.trim(),title:mask.querySelector('#fTitle').value.trim(),teacher:mask.querySelector('#fTeacher').value.trim(),teacherNo:t?t.teacherNo:'',department:t?t.department:'',majorCode,major:majorCode==='ALL'?'不限专业':'数据科学与大数据技术',type:majorCode==='ALL'?'不限专业':'本专业',capacity:Math.max(1,Number(mask.querySelector('#fCapacity').value)||1),selected:t?t.selected:0,status:t?t.status:'draft',intro:mask.querySelector('#fIntro').value.trim(),requirements:mask.querySelector('#fReq').value.trim()};
+    if(!data.id||!data.title||!data.teacher){showToast('请填写题目编号、题目名称和指导教师');return}
+    if(t)Object.assign(t,data);else state.topics.push(data);
+    saveState();closeModal(mask);render();showToast(t?'题目已更新':'题目已新增，当前为未发布状态');
+  };
+}
+function toggleTopic(id){
+  const t=state.topics.find(x=>x.id===id);if(!t)return;
+  if(t.selected>0&&t.status==='published'){showToast('已有学生选择的题目不能直接关闭');return}
+  t.status=t.status==='published'?'draft':'published';
+  saveState();render();showToast(t.status==='published'?'题目已发布':'题目已关闭');
+}
+function saveActivity(){
+  state.activity.name=document.getElementById('activityName').value.trim()||state.activity.name;
+  state.activity.openAt=document.getElementById('activityOpen').value.trim();
+  state.activity.closeAt=document.getElementById('activityClose').value.trim();
+  state.activity.note=document.getElementById('activityNote').value.trim();
+  saveState();showToast('选题设置已保存');
+}
+function toggleActivity(){
+  if(state.activity.status==='active'){
+    const mask=showModal(`<h3>结束当前选题？</h3><p>结束后学生将不能提交新的选题，已选结果保留。</p><div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">确认结束</button></div>`);
+    mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+    mask.querySelector('.modal-confirm').onclick=()=>{state.activity.status='ended';saveState();closeModal(mask);render();showToast('选题已结束')};
+  }else{
+    if(!state.topics.some(t=>t.status==='published')){showToast('请先发布至少一个题目');return}
+    state.activity.status='active';saveState();render();showToast('选题已发布，学生端可以开始选题');
+  }
+}
+function adminCancelSelection(studentNo){
+  const s=state.students.find(x=>x.studentNo===studentNo);if(!s||!s.topicId)return;
+  const t=state.topics.find(x=>x.id===s.topicId);
+  const mask=showModal(`<h3>取消学生选题</h3><p>取消后题目名额立即释放，学生可重新进入系统选题。该操作应在正式系统中记录原因和操作人。</p>
+    <div class="modal-field"><label>取消原因</label><textarea id="cancelReason">学生误选，管理员协助取消</textarea></div>
+    <div class="modal-actions"><button class="modal-cancel">返回</button><button class="modal-confirm">确认取消</button></div>`);
+  mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+  mask.querySelector('.modal-confirm').onclick=()=>{
+    if(t)t.selected=Math.max(0,t.selected-1);
+    s.topicId=null;
+    if(studentNo===state.currentStudent.studentNo){state.selectedTopicId=null;state.selectionTime=null}
+    saveState();closeModal(mask);render();showToast('学生选题已取消，名额已释放');
+  };
+}
+function adminAssignSelection(studentNo){
+  const s=state.students.find(x=>x.studentNo===studentNo);if(!s||s.topicId)return;
+  const choices=state.topics.filter(t=>t.status==='published'&&topicRemain(t)>0&&(t.majorCode==='ALL'||t.major==='数据科学与大数据技术'));
+  const mask=showModal(`<h3>管理员代选</h3><p>系统仍会校验题目状态、专业范围和剩余名额。</p>
+    <div class="modal-field"><label>选择题目</label><select id="assignTopic">${choices.map(t=>`<option value="${t.id}">${t.id} · ${escapeHtml(t.title)}（余${topicRemain(t)}）</option>`).join('')}</select></div>
+    <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">确认代选</button></div>`);
+  mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+  mask.querySelector('.modal-confirm').onclick=()=>{
+    const t=state.topics.find(x=>x.id===mask.querySelector('#assignTopic').value);
+    if(!t||topicRemain(t)<=0){showToast('题目名额不足');return}
+    s.topicId=t.id;t.selected+=1;
+    if(studentNo===state.currentStudent.studentNo){state.selectedTopicId=t.id;state.selectionTime=formatNow()}
+    saveState();closeModal(mask);render();showToast('管理员代选成功');
+  };
+}
+function exportResults(){
+  const rows=[['学号','姓名','专业','题目编号','题目名称','指导教师','选题时间']];
+  state.students.filter(s=>s.topicId).forEach(s=>{const t=state.topics.find(x=>x.id===s.topicId);rows.push([s.studentNo,s.name,s.major,t.id,t.title,t.teacher,s.studentNo===state.currentStudent.studentNo?(state.selectionTime||''):'2026-09-01 09:12:08'])});
+  downloadCsv('毕业论文选题结果.csv',rows);showToast('选题结果已导出');
+}
+function exportUnselected(){
+  const rows=[['学号','姓名','专业','选题状态']];
+  state.students.filter(s=>!s.topicId).forEach(s=>rows.push([s.studentNo,s.name,s.major,'未选']));
+  downloadCsv('未选学生名单.csv',rows);showToast('未选学生名单已导出');
+}
+function downloadCsv(filename,rows){
+  const csv='\uFEFF'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function confirmReset(){
+  const mask=showModal(`<h3>重置演示数据</h3><p>将恢复初始题目、学生、选题状态和管理设置。</p><div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">确认重置</button></div>`);
+  mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+  mask.querySelector('.modal-confirm').onclick=()=>{state=clone(defaultState);saveState();closeModal(mask);render();showToast('演示数据已重置')};
+}
+function formatNow(){
+  const d=new Date();const p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function escapeHtml(value){
+  return String(value??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+render();
+</script>
+
+<style id="reservation-bottom-sheet-overrides">
+/* 管理端激活菜单不再显示左侧竖线 */
+.admin-nav-item.active{
+  border-left:0!important;
+  padding-left:11px!important;
+  box-shadow:none!important;
+}
+
+/* 临时占位状态 */
+.topic-status.reserved{background:#EFEEFF;color:#5B5CEB}
+.reservation-banner{
+  margin-top:14px;
+  padding:14px 15px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  cursor:pointer;
+  border-color:#DCD9FF;
+  background:linear-gradient(145deg,#F2F1FF,#FFFFFF);
+}
+.reservation-banner-icon{
+  width:42px;height:42px;border-radius:14px;
+  display:grid;place-items:center;flex:none;
+  background:#E9E7FF;color:var(--primary)
+}
+.reservation-banner-main{flex:1;min-width:0}
+.reservation-banner-title{font-size:13px;font-weight:800}
+.reservation-banner-sub{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reservation-countdown{font-size:16px;font-weight:900;color:var(--primary);font-variant-numeric:tabular-nums}
+.reservation-card{padding:16px}
+.reservation-card .selection-topic{margin-top:7px}
+.reservation-actions{display:flex;gap:10px;margin-top:16px}
+.reservation-actions .primary-btn{flex:1}
+.reservation-actions .ghost-btn{flex:1}
+
+/* 学生端弹窗统一采用底部上滑样式 */
+.bottom-sheet-mask{
+  position:fixed;inset:0;z-index:360;
+  display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(18,24,39,.43);
+  opacity:0;transition:opacity .22s ease;
+  backdrop-filter:blur(3px)
+}
+.bottom-sheet-mask.show{opacity:1}
+.bottom-sheet{
+  width:min(520px,100%);
+  max-height:88vh;
+  overflow:auto;
+  background:#fff;
+  border-radius:24px 24px 0 0;
+  padding:12px 20px calc(22px + env(safe-area-inset-bottom));
+  box-shadow:0 -24px 70px rgba(18,24,39,.24);
+  transform:translateY(105%);
+  transition:transform .28s cubic-bezier(.22,.8,.24,1)
+}
+.bottom-sheet-mask.show .bottom-sheet{transform:translateY(0)}
+.bottom-sheet-handle{
+  width:42px;height:5px;border-radius:999px;
+  background:#D9DCE4;margin:0 auto 18px
+}
+.bottom-sheet h3{font-size:19px;margin:0}
+.bottom-sheet p{font-size:13px;color:#697184;line-height:1.7;margin:9px 0 16px}
+.sheet-topic{
+  padding:14px;border:1px solid #E8EAF1;border-radius:15px;background:#F8F9FC
+}
+.sheet-topic-title{font-size:15px;font-weight:800;line-height:1.5}
+.sheet-topic-meta{font-size:12px;color:#747C8D;margin-top:7px}
+.sheet-countdown-box{
+  margin:16px 0;padding:17px;border-radius:18px;text-align:center;
+  background:linear-gradient(145deg,#F0EFFF,#FAF9FF)
+}
+.sheet-countdown-label{font-size:11px;color:#7B8190}
+.sheet-countdown-time{
+  font-size:34px;font-weight:900;color:var(--primary);
+  margin-top:4px;font-variant-numeric:tabular-nums
+}
+.sheet-tip{
+  padding:11px 13px;border-radius:13px;
+  background:#FFF7E8;color:#A86600;
+  font-size:12px;line-height:1.6
+}
+.sheet-actions{display:flex;gap:10px;margin-top:18px}
+.sheet-actions button{height:46px;border-radius:14px;font-size:13px;font-weight:800}
+.sheet-actions .sheet-secondary{flex:1;background:#F0F2F7;color:#687082}
+.sheet-actions .sheet-primary{flex:1.35;background:linear-gradient(135deg,#5B5CEB,#7755F6);color:#fff}
+.sheet-danger-note{font-size:12px;color:#D94854;margin-top:12px;line-height:1.6}
+
+@media(max-width:640px){
+  .bottom-sheet{width:100%}
+}
+</style>
+
+<script id="reservation-bottom-sheet-logic">
+(function(){
+  if(!Object.prototype.hasOwnProperty.call(state,'reservation')) state.reservation=null;
+
+  const baseRender = render;
+  const baseRenderStudentMine = renderStudentMine;
+  const baseBindAdminEvents = bindAdminEvents;
+  let reservationTicker = null;
+
+  function rawReservation(){
+    return state.reservation && state.reservation.topicId ? state.reservation : null;
+  }
+  function currentReservation(){
+    const r=rawReservation();
+    if(!r)return null;
+    if(Number(r.expiresAt)<=Date.now()){
+      state.reservation=null;
+      saveState();
+      return null;
+    }
+    return r;
+  }
+  function reservationTopic(){
+    const r=currentReservation();
+    return r ? state.topics.find(t=>t.id===r.topicId)||null : null;
+  }
+  function reservationCount(){
+    return currentReservation()?1:0;
+  }
+  function remainingMs(){
+    const r=currentReservation();
+    return r?Math.max(0,Number(r.expiresAt)-Date.now()):0;
+  }
+  function formatReservationTime(ms){
+    const total=Math.max(0,Math.ceil(ms/1000));
+    const m=String(Math.floor(total/60)).padStart(2,'0');
+    const s=String(total%60).padStart(2,'0');
+    return `${m}:${s}`;
+  }
+  function closeAllSheets(){
+    document.querySelectorAll('.bottom-sheet-mask').forEach(mask=>{
+      mask.classList.remove('show');
+      setTimeout(()=>mask.remove(),240);
+    });
+  }
+  function showBottomSheet(inner,closeOnMask=true){
+    closeAllSheets();
+    const mask=document.createElement('div');
+    mask.className='bottom-sheet-mask';
+    mask.innerHTML=`<section class="bottom-sheet"><div class="bottom-sheet-handle"></div>${inner}</section>`;
+    document.body.appendChild(mask);
+    requestAnimationFrame(()=>mask.classList.add('show'));
+    if(closeOnMask){
+      mask.addEventListener('click',e=>{
+        if(e.target===mask){
+          mask.classList.remove('show');
+          setTimeout(()=>mask.remove(),240);
+        }
+      });
+    }
+    return mask;
+  }
+  function closeSheet(mask){
+    if(!mask)return;
+    mask.classList.remove('show');
+    setTimeout(()=>mask.remove(),240);
+  }
+  function cleanupReservation(showMessage=false){
+    const r=rawReservation();
+    if(r && Number(r.expiresAt)<=Date.now()){
+      state.reservation=null;
+      saveState();
+      closeAllSheets();
+      if(showMessage)showToast('临时占位已到期，名额已自动释放');
+      return true;
+    }
+    return false;
+  }
+  function createReservation(topicId){
+    cleanupReservation(false);
+    const t=state.topics.find(x=>x.id===topicId);
+    if(!t)return;
+    if(currentSelection()){showToast('你已经完成选题，如需更换请联系管理人员');return}
+    const existing=currentReservation();
+    if(existing){
+      if(existing.topicId===topicId){showReservationSheet();return}
+      showToast('你已有一个临时占位，请先处理当前占位');
+      return;
+    }
+    if(state.activity.status!=='active'){showToast('当前选题活动未开放或已结束');return}
+    if(t.status!=='published'||Number(t.capacity)-Number(t.selected)<=0){showToast('该题目当前没有可用名额');return}
+    state.reservation={
+      topicId:t.id,
+      expiresAt:Date.now()+5*60*1000,
+      createdAt:Date.now()
+    };
+    saveState();
+    render();
+    showToast('已为你临时占位5分钟');
+    setTimeout(showReservationSheet,60);
+  }
+  function releaseReservation(message=true){
+    if(!currentReservation())return;
+    state.reservation=null;
+    saveState();
+    closeAllSheets();
+    render();
+    if(message)showToast('临时占位已取消，名额已释放');
+  }
+  function showReservationSheet(){
+    const r=currentReservation();
+    const t=reservationTopic();
+    if(!r||!t){showToast('当前没有有效占位');return}
+    const mask=showBottomSheet(`
+      <h3>题目已临时占位</h3>
+      <p>占位已经自动创建，不需要再次确认。请在倒计时结束前完成最终选题确认。</p>
+      <div class="sheet-countdown-box">
+        <div class="sheet-countdown-label">剩余占位时间</div>
+        <div class="sheet-countdown-time reservation-countdown">${formatReservationTime(remainingMs())}</div>
+      </div>
+      <div class="sheet-topic">
+        <div class="sheet-topic-title">${escapeHtml(t.title)}</div>
+        <div class="sheet-topic-meta">指导教师：${escapeHtml(t.teacher)}　当前剩余名额：${topicRemain(t)}</div>
+      </div>
+      <div class="sheet-tip">刷新页面或暂时关闭弹窗不会重新计时。占位到期后，名额会自动释放给其他学生。</div>
+      <div class="sheet-actions">
+        <button class="sheet-secondary" id="sheetReleaseReservation">取消占位</button>
+        <button class="sheet-primary" id="sheetGoFinalConfirm">确认选题</button>
+      </div>`);
+    mask.querySelector('#sheetReleaseReservation').onclick=()=>releaseReservation(true);
+    mask.querySelector('#sheetGoFinalConfirm').onclick=()=>showFinalConfirmation(mask);
+  }
+  function showFinalConfirmation(oldMask){
+    const r=currentReservation();
+    const t=reservationTopic();
+    if(!r||!t){closeSheet(oldMask);showToast('占位已失效，请重新选择');return}
+    closeSheet(oldMask);
+    setTimeout(()=>{
+      const mask=showBottomSheet(`
+        <h3>最终确认选题</h3>
+        <p>确认后将形成正式选题结果，学生端不能自行取消。请再次核对题目与指导教师信息。</p>
+        <div class="sheet-topic">
+          <div class="sheet-topic-title">${escapeHtml(t.title)}</div>
+          <div class="sheet-topic-meta">指导教师：${escapeHtml(t.teacher)}　题目编号：${t.id}</div>
+        </div>
+        <div class="sheet-danger-note">确认提交后，如需更换题目，需联系管理人员在后台取消。</div>
+        <div class="sheet-actions">
+          <button class="sheet-secondary" id="sheetKeepReservation">暂不确认</button>
+          <button class="sheet-primary" id="sheetConfirmSelection">确认提交</button>
+        </div>`);
+      mask.querySelector('#sheetKeepReservation').onclick=()=>closeSheet(mask);
+      mask.querySelector('#sheetConfirmSelection').onclick=()=>confirmReservation(mask);
+    },250);
+  }
+  function confirmReservation(mask){
+    const r=currentReservation();
+    const t=reservationTopic();
+    if(!r||!t){closeSheet(mask);showToast('占位已过期，请重新选择');render();return}
+    if(currentSelection()){state.reservation=null;saveState();closeSheet(mask);showToast('你已经完成选题');render();return}
+    if(state.activity.status!=='active'||t.status!=='published'||Number(t.capacity)-Number(t.selected)<=0){
+      state.reservation=null;
+      saveState();
+      closeSheet(mask);
+      render();
+      showToast('确认失败：题目已满或选题已结束');
+      return;
+    }
+    const student=state.students.find(s=>s.studentNo===state.currentStudent.studentNo);
+    student.topicId=t.id;
+    t.selected+=1;
+    state.selectedTopicId=t.id;
+    state.selectionTime=formatNow();
+    state.reservation=null;
+    state.studentPage='mine';
+    saveState();
+    closeSheet(mask);
+    render();
+    showToast('选题成功，结果已保存');
+  }
+
+  topicRemain=function(t){
+    let occupied=Number(t.selected)||0;
+    const r=currentReservation();
+    if(r && r.topicId===t.id)occupied+=1;
+    return Math.max(0,Number(t.capacity)-occupied);
+  };
+
+  topicStatus=function(t){
+    const mine=currentSelection();
+    if(mine&&mine.id===t.id)return {label:'已选中',cls:'mine'};
+    const r=currentReservation();
+    if(r&&r.topicId===t.id)return {label:'占位中',cls:'reserved'};
+    if(t.status!=='published'||state.activity.status!=='active')return {label:'已关闭',cls:'closed'};
+    if(topicRemain(t)<=0)return {label:'已满',cls:'full'};
+    return {label:'可选',cls:''};
+  };
+
+  renderStudentTopicCard=function(t){
+    const s=topicStatus(t);
+    const r=currentReservation();
+    const ownsReservation=!!(r&&r.topicId===t.id);
+    const canReserve=s.label==='可选'&&!currentSelection()&&!r;
+    const buttonText=currentSelection()?'已选其他题目':ownsReservation?'继续确认':r?'已有占位':s.label==='可选'?'立即选题':s.label;
+    const enabled=canReserve||ownsReservation;
+    return `<div class="white-card topic-card" data-topic="${t.id}">
+      <div class="topic-head"><div class="topic-title">${escapeHtml(t.title)}</div><span class="topic-status ${s.cls}">${s.label}</span></div>
+      <div class="topic-meta"><span>指导教师：${escapeHtml(t.teacher)}</span><span>${escapeHtml(t.department)}</span></div>
+      <div class="topic-tags"><span class="tag">${escapeHtml(t.type)}</span><span class="tag blue">${escapeHtml(t.major)}</span></div>
+      <div class="topic-foot"><span class="remain">剩余名额 <b>${topicRemain(t)}</b>/${t.capacity}</span><div class="card-actions"><button class="small-btn" data-action="detail" data-id="${t.id}">详情</button><button class="small-btn primary" data-action="choose" data-id="${t.id}" ${enabled?'':'disabled'}>${buttonText}</button></div></div>
+    </div>`;
+  };
+
+  renderStudentTopics=function(){
+    const selection=currentSelection();
+    const r=currentReservation();
+    const rTopic=reservationTopic();
+    const topics=visibleTopics();
+    const currentLabel=selection?'已完成选题':r?'临时占位中':'尚未选题';
+    return `<div class="phone-wrap"><div class="phone"><div class="phone-content">
+      ${mobileHeader('毕业论文选题')}
+      <div class="mobile-scroll">
+        <div class="hero-card">
+          <div class="hero-top"><span class="hero-kicker">${state.currentStudent.grade}本科生</span><span class="status-pill ${state.activity.status!=='active'?'closed':''}">${activityLabel()}</span></div>
+          <div class="hero-main"><div class="hero-title">${state.activity.name}</div><div class="hero-sub">${state.activity.openAt} 至 ${state.activity.closeAt}</div></div>
+          <div class="hero-foot"><div><div class="hero-major">${state.currentStudent.majorName}</div><div class="hero-student">${state.currentStudent.name} · ${state.currentStudent.studentNo}</div></div><div class="deadline">当前状态<b>${currentLabel}</b></div></div>
+        </div>
+        ${r&&rTopic?`<div class="white-card reservation-banner" data-open-reservation>
+          <div class="reservation-banner-icon">${icon('clock')}</div>
+          <div class="reservation-banner-main"><div class="reservation-banner-title">当前题目正在临时占位</div><div class="reservation-banner-sub">${escapeHtml(rTopic.title)}</div></div>
+          <div class="reservation-countdown">${formatReservationTime(remainingMs())}</div>
+        </div>`:''}
+        <div class="section-head"><div class="section-title">可选论文题目</div><div class="section-meta">${topics.length} 个</div></div>
+        <div class="search-box">${icon('search')}<input id="studentSearch" value="${escapeHtml(state.search)}" placeholder="搜索题目或指导教师"></div>
+        <div class="chips">
+          ${[['all','全部'],['available','有名额'],['major','本专业'],['allmajor','不限专业']].map(x=>`<button class="chip ${state.activeFilter===x[0]?'active':''}" data-filter="${x[0]}">${x[1]}</button>`).join('')}
+        </div>
+        <div class="topic-list">
+          ${topics.length?topics.map(renderStudentTopicCard).join(''):`<div class="white-card empty-card"><div class="empty-icon">${icon('search')}</div><h3>没有匹配的题目</h3><p>请更换搜索关键词或筛选条件。</p></div>`}
+        </div>
+      </div>
+      ${mobileBottom('topics')}
+    </div></div></div>`;
+  };
+
+  renderStudentDetail=function(){
+    const t=state.topics.find(x=>x.id===detailTopicId)||state.topics[0];
+    const s=topicStatus(t);
+    const r=currentReservation();
+    const ownsReservation=!!(r&&r.topicId===t.id);
+    const canReserve=s.label==='可选'&&!currentSelection()&&!r;
+    const enabled=canReserve||ownsReservation;
+    const buttonText=currentSelection()?'已完成选题':ownsReservation?'继续确认':r?'已有占位':s.label==='可选'?'立即选题':s.label;
+    return `<div class="phone-wrap"><div class="phone"><div class="phone-content">
+      ${mobileHeader('题目详情',true)}
+      <div class="mobile-scroll" style="padding-bottom:150px">
+        <div class="white-card detail-hero">
+          <div class="detail-title">${escapeHtml(t.title)}</div>
+          <div class="detail-tags"><span class="tag">${escapeHtml(t.type)}</span><span class="tag blue">${escapeHtml(t.major)}</span><span class="topic-status ${s.cls}">${s.label}</span></div>
+          <div class="teacher-row"><div class="avatar">${escapeHtml(t.teacher.slice(0,1))}</div><div><div class="teacher-name">${escapeHtml(t.teacher)} · 指导教师</div><div class="teacher-dept">${escapeHtml(t.department)}</div></div></div>
+        </div>
+        ${ownsReservation?`<div class="white-card reservation-banner" data-open-reservation>
+          <div class="reservation-banner-icon">${icon('clock')}</div>
+          <div class="reservation-banner-main"><div class="reservation-banner-title">该题目正在为你占位</div><div class="reservation-banner-sub">点击继续完成最终确认</div></div>
+          <div class="reservation-countdown">${formatReservationTime(remainingMs())}</div>
+        </div>`:''}
+        <div class="white-card info-card"><h4>题目简介</h4><p>${escapeHtml(t.intro)}</p></div>
+        <div class="white-card info-card"><h4>主要要求</h4><p>${escapeHtml(t.requirements||'暂无补充要求')}</p></div>
+        <div class="white-card info-card">
+          <div class="kv-row"><span class="kv-label">题目编号</span><span class="kv-value">${t.id}</span></div>
+          <div class="kv-row"><span class="kv-label">适用专业</span><span class="kv-value">${escapeHtml(t.major)}</span></div>
+          <div class="kv-row"><span class="kv-label">题目容量</span><span class="kv-value">${t.capacity}人（剩余${topicRemain(t)}人）</span></div>
+          <div class="kv-row"><span class="kv-label">选题截止</span><span class="kv-value">${state.activity.closeAt}</span></div>
+        </div>
+      </div>
+      <div class="sticky-action"><button class="ghost-btn" id="detailBackBtn">返回列表</button><button class="primary-btn" id="chooseFromDetail" ${enabled?'':'disabled'}>${buttonText}</button></div>
+      ${mobileBottom('topics')}
+    </div></div></div>`;
+  };
+
+  renderStudentMine=function(){
+    const selected=currentSelection();
+    const r=currentReservation();
+    const t=reservationTopic();
+    if(!selected&&r&&t){
+      return `<div class="phone-wrap"><div class="phone"><div class="phone-content">
+        ${mobileHeader('我的选题')}
+        <div class="mobile-scroll">
+          <div class="white-card reservation-card">
+            <div class="status-line"><span style="font-size:11px;color:#808797">当前状态</span><span class="topic-status reserved">临时占位</span></div>
+            <div class="selection-topic">${escapeHtml(t.title)}</div>
+            <div class="teacher-row"><div class="avatar">${escapeHtml(t.teacher.slice(0,1))}</div><div><div class="teacher-name">${escapeHtml(t.teacher)}</div><div class="teacher-dept">${escapeHtml(t.department)}</div></div></div>
+            <div class="sheet-countdown-box"><div class="sheet-countdown-label">剩余占位时间</div><div class="sheet-countdown-time reservation-countdown">${formatReservationTime(remainingMs())}</div></div>
+            <div class="sheet-tip">占位不是最终选题结果，请在倒计时结束前完成最终确认。</div>
+            <div class="reservation-actions">
+              <button class="ghost-btn" id="cancelReservationInline">取消占位</button>
+              <button class="primary-btn" id="continueReservation">继续确认</button>
+            </div>
+          </div>
+        </div>
+        ${mobileBottom('mine')}
+      </div></div></div>`;
+    }
+    return baseRenderStudentMine();
+  };
+
+  showChooseConfirm=function(id){
+    const r=currentReservation();
+    if(r&&r.topicId===id){showReservationSheet();return}
+    createReservation(id);
+  };
+
+  usedCapacity=function(){
+    return state.topics.reduce((a,t)=>a+Number(t.selected),0)+reservationCount();
+  };
+
+  renderAdminSelection=function(){
+    const r=currentReservation();
+    const rTopic=reservationTopic();
+    const studentRows=state.students.map(s=>{
+      const selectedTopic=state.topics.find(x=>x.id===s.topicId);
+      const isCurrentReservation=!!(r&&s.studentNo===state.currentStudent.studentNo&&!s.topicId);
+      const displayTopic=selectedTopic||(isCurrentReservation?rTopic:null);
+      const status=selectedTopic?'<span class="status-tag">已选</span>':isCurrentReservation?'<span class="status-tag" style="background:#EFEEFF;color:#5B5CEB">临时占位</span>':'<span class="status-tag orange">未选</span>';
+      const action=selectedTopic?`<span data-admin-cancel="${s.studentNo}">取消选题</span>`:isCurrentReservation?`<span data-admin-release-reservation="${s.studentNo}">释放占位</span>`:`<span data-admin-assign="${s.studentNo}">管理员代选</span>`;
+      return `<tr><td>${s.studentNo}</td><td><span class="cell-title">${escapeHtml(s.name)}</span></td><td>${escapeHtml(s.major)}</td><td>${status}</td><td>${displayTopic?escapeHtml(displayTopic.title):'-'}</td><td>${displayTopic?escapeHtml(displayTopic.teacher):'-'}</td><td>${isCurrentReservation?`<span class="reservation-countdown">${formatReservationTime(remainingMs())}</span>`:'-'}</td><td><span class="op-links">${action}</span></td></tr>`;
+    });
+    return adminShell('selection',
+      pageHead('选题管理','设置开放时间、发布选题并查看学生完成情况',
+        `<button class="admin-btn" id="saveActivity">保存设置</button>
+         <button class="admin-btn ${state.activity.status==='active'?'danger':'primary'}" id="toggleActivity">${state.activity.status==='active'?'结束选题':'发布选题'}</button>`)+
+      `<div class="admin-kpis" style="grid-template-columns:repeat(5,1fr)">
+        ${kpiCard('参与学生',state.students.length,'当前专业范围','user')}
+        ${kpiCard('已选学生',selectedCount(),`${Math.round(selectedCount()/state.students.length*100)}% 完成率`,'check')}
+        ${kpiCard('临时占位',reservationCount(),'5分钟自动释放','clock')}
+        ${kpiCard('未选学生',state.students.length-selectedCount()-reservationCount(),'可管理员代选','alert')}
+        ${kpiCard('剩余总名额',Math.max(0,totalCapacity()-usedCapacity()),`${usedCapacity()}/${totalCapacity()} 已占用`,'book')}
+      </div>
+      <div class="settings-grid">
+        <div class="admin-card form-card">
+          <div class="form-grid">
+            <div class="form-item full"><label class="form-label">选题名称</label><input class="form-control" id="activityName" value="${escapeHtml(state.activity.name)}"></div>
+            <div class="form-item"><label class="form-label">开放时间</label><input class="form-control" id="activityOpen" value="${escapeHtml(state.activity.openAt)}"></div>
+            <div class="form-item"><label class="form-label">截止时间</label><input class="form-control" id="activityClose" value="${escapeHtml(state.activity.closeAt)}"></div>
+            <div class="form-item full"><label class="form-label">选题说明</label><textarea class="form-control textarea" id="activityNote">${escapeHtml(state.activity.note)}</textarea></div>
+          </div>
+        </div>
+        <div class="admin-card simple-panel">
+          <h3>本系统业务流程</h3>
+          <div class="flow-steps">
+            ${flowStep(1,'导入并发布题目','题目发布后，学生端按专业自动展示。')}
+            ${flowStep(2,'学生创建临时占位','点击立即选题后自动占位5分钟，不额外弹出确认。')}
+            ${flowStep(3,'学生最终确认','最终提交前再次确认，成功后形成正式结果。')}
+            ${flowStep(4,'结束并导出','选题结束后到“选题结果”导出 Excel。')}
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px">${tableWrap(['学号','姓名','专业','状态','题目','指导教师','占位剩余','操作'],studentRows,'学生选题情况')}</div>`
+    );
+  };
+
+  bindAdminEvents=function(){
+    baseBindAdminEvents();
+    document.querySelectorAll('[data-admin-release-reservation]').forEach(x=>{
+      x.onclick=()=>{
+        if(!currentReservation()){showToast('该占位已失效');render();return}
+        state.reservation=null;
+        saveState();
+        render();
+        showToast('临时占位已由管理员释放');
+      };
+    });
+  };
+
+  function bindReservationExtras(){
+    document.querySelectorAll('[data-open-reservation]').forEach(el=>el.onclick=showReservationSheet);
+    const cont=document.getElementById('continueReservation');
+    if(cont)cont.onclick=showReservationSheet;
+    const cancel=document.getElementById('cancelReservationInline');
+    if(cancel)cancel.onclick=()=>releaseReservation(true);
+  }
+  function startTicker(){
+    clearInterval(reservationTicker);
+    const update=()=>{
+      if(cleanupReservation(true)){render();return}
+      const txt=formatReservationTime(remainingMs());
+      document.querySelectorAll('.reservation-countdown').forEach(el=>el.textContent=txt);
+    };
+    update();
+    if(currentReservation())reservationTicker=setInterval(update,1000);
+  }
+
+  render=function(){
+    cleanupReservation(false);
+    baseRender();
+    bindReservationExtras();
+    startTicker();
+  };
+
+  render();
+})();
+</script>
+
+
+<style id="publish-and-lock-flow-v2-style">
+/* 选题发布页 */
+.publish-status-card{
+  padding:18px;
+  margin-bottom:14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  background:linear-gradient(135deg,#FFFFFF 0%,#F7F6FF 100%);
+}
+.publish-status-main{display:flex;align-items:center;gap:14px;min-width:0}
+.publish-status-icon{
+  width:48px;height:48px;border-radius:15px;
+  display:grid;place-items:center;flex:none;
+  background:#EFEEFF;color:var(--primary)
+}
+.publish-status-title{font-size:15px;font-weight:800}
+.publish-status-meta{font-size:10px;color:#8A91A1;margin-top:5px;line-height:1.6}
+.publish-status-side{text-align:right;flex:none}
+.publish-status-label{font-size:10px;color:#8A91A1}
+.publish-status-value{
+  display:inline-flex;align-items:center;height:26px;padding:0 10px;
+  margin-top:5px;border-radius:999px;font-size:10px;font-weight:800;
+  background:#E7F9F1;color:#07996A
+}
+.publish-status-value.draft{background:#FFF3E6;color:#D77A19}
+.publish-status-value.ended{background:#F0F1F4;color:#7B8291}
+.publish-check-list{display:flex;flex-direction:column;gap:10px}
+.publish-check{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 12px;border-radius:10px;background:#F8F9FC
+}
+.publish-check-icon{
+  width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:#E7F9F1;color:#07996A;flex:none
+}
+.publish-check-icon.warn{background:#FFF3E6;color:#D77A19}
+.publish-check-main{flex:1}
+.publish-check-title{font-size:10px;font-weight:700}
+.publish-check-desc{font-size:9px;color:#9299A7;margin-top:3px}
+.publish-check-value{font-size:11px;font-weight:800;color:#505869}
+.readonly-tip{
+  padding:10px 12px;margin-bottom:12px;border-radius:10px;
+  background:#F0F2F8;color:#6B7382;font-size:10px;line-height:1.6
+}
+.form-control[readonly],.form-control:disabled{
+  background:#F6F7FA;color:#7A8190;cursor:not-allowed
+}
+
+/* 锁定后只在最终确认时出现一次上滑弹窗 */
+.locked-action-row{display:flex;gap:8px;margin-top:10px}
+.locked-action-row button{height:34px;border-radius:10px;font-size:11px;font-weight:700}
+.locked-action-row .cancel-lock{flex:1;background:#F0F2F7;color:#687082}
+.locked-action-row .confirm-lock{flex:1.25;background:linear-gradient(135deg,#5B5CEB,#7755F6);color:#fff}
+</style>
+
+<script id="publish-and-lock-flow-v2">
+(function(){
+  /* ---------- 管理端：将“选题发布”放在第一个 ---------- */
+  adminMenu.splice(
+    0,
+    adminMenu.length,
+    ['selection','选题发布','setting'],
+    ['topics','题目管理','book'],
+    ['results','选题结果','chart']
+  );
+
+  adminShell=function(active,content){
+    const title=active==='selection'?'选题发布':active==='topics'?'题目管理':'选题结果';
+    return `<div class="admin-wrap"><div class="admin-app">
+      <aside class="admin-side">
+        <div class="admin-logo"><span class="logo-mark">论</span><span>毕业论文选题管理</span></div>
+        <nav class="admin-nav">${adminMenu.map(m=>`<button class="admin-nav-item ${active===m[0]?'active':''}" data-admin-page="${m[0]}">${icon(m[2])}<span>${m[1]}</span></button>`).join('')}</nav>
+        <div class="admin-side-bottom">轻量直接选题模式<br>发布活动 → 导入题目 → 学生选题 → 导出结果</div>
+      </aside>
+      <main class="admin-main">
+        <header class="admin-top"><div class="breadcrumb"><span>教学管理</span><span>/</span><b>${title}</b></div><div class="admin-user"><span>网络空间安全学院管理员</span><div class="admin-avatar">管</div></div></header>
+        <section class="admin-content">${content}</section>
+      </main>
+    </div></div>`;
+  };
+
+  function activityStatusInfo(){
+    if(state.activity.status==='active')return {label:'进行中',cls:'',desc:'学生端已开放，题目名额实时更新'};
+    if(state.activity.status==='ended')return {label:'已结束',cls:'ended',desc:'学生端已停止新增选题'};
+    return {label:'未发布',cls:'draft',desc:'完成设置和发布检查后开放选题'};
+  }
+  function publishCheck(iconType,title,desc,value,warn=false){
+    return `<div class="publish-check">
+      <span class="publish-check-icon ${warn?'warn':''}">${icon(iconType)}</span>
+      <div class="publish-check-main"><div class="publish-check-title">${title}</div><div class="publish-check-desc">${desc}</div></div>
+      <div class="publish-check-value">${value}</div>
+    </div>`;
+  }
+
+  renderAdminSelection=function(){
+    const r=(state.reservation && Number(state.reservation.expiresAt)>Date.now())?state.reservation:null;
+    const rTopic=r?state.topics.find(t=>t.id===r.topicId):null;
+    const statusInfo=activityStatusInfo();
+    const isDraft=state.activity.status!=='active'&&state.activity.status!=='ended';
+    const isActive=state.activity.status==='active';
+    const readonly=isDraft?'':'readonly';
+    const publishedTopics=state.topics.filter(t=>t.status==='published').length;
+    const validTime=Boolean(state.activity.openAt&&state.activity.closeAt&&state.activity.openAt<state.activity.closeAt);
+    const capacityEnough=totalCapacity()>=state.students.length;
+
+    const topActions=isDraft
+      ? `<button class="admin-btn" id="savePublishDraft">保存草稿</button><button class="admin-btn primary" id="publishSelection">发布选题</button>`
+      : isActive
+        ? `<button class="admin-btn" id="adjustDeadline">调整截止时间</button><button class="admin-btn danger" id="endSelection">结束选题</button>`
+        : `<button class="admin-btn primary" id="goResultsFromPublish">查看选题结果</button>`;
+
+    const studentRows=state.students.map(s=>{
+      const selectedTopic=state.topics.find(x=>x.id===s.topicId);
+      const isCurrentReservation=!!(r&&s.studentNo===state.currentStudent.studentNo&&!s.topicId);
+      const displayTopic=selectedTopic||(isCurrentReservation?rTopic:null);
+      const status=selectedTopic
+        ? '<span class="status-tag">已选</span>'
+        : isCurrentReservation
+          ? '<span class="status-tag" style="background:#EFEEFF;color:#5B5CEB">临时锁定</span>'
+          : '<span class="status-tag orange">未选</span>';
+      const action=selectedTopic
+        ? `<span data-admin-cancel="${s.studentNo}">取消选题</span>`
+        : isCurrentReservation
+          ? `<span data-admin-release-reservation="${s.studentNo}">释放锁定</span>`
+          : `<span data-admin-assign="${s.studentNo}">管理员代选</span>`;
+      return `<tr>
+        <td>${s.studentNo}</td><td><span class="cell-title">${escapeHtml(s.name)}</span></td><td>${escapeHtml(s.major)}</td>
+        <td>${status}</td><td>${displayTopic?escapeHtml(displayTopic.title):'-'}</td><td>${displayTopic?escapeHtml(displayTopic.teacher):'-'}</td>
+        <td>${isCurrentReservation?`<span class="reservation-countdown">${formatLockTime(Number(r.expiresAt)-Date.now())}</span>`:'-'}</td>
+        <td><span class="op-links">${action}</span></td>
+      </tr>`;
+    });
+
+    return adminShell('selection',
+      pageHead('选题发布','配置当前选题活动，完成发布检查后再向学生开放',topActions)+
+      `<div class="admin-card publish-status-card">
+        <div class="publish-status-main">
+          <span class="publish-status-icon">${icon(isActive?'check':state.activity.status==='ended'?'file':'setting')}</span>
+          <div><div class="publish-status-title">${escapeHtml(state.activity.name)}</div><div class="publish-status-meta">${statusInfo.desc}<br>${state.activity.openAt} 至 ${state.activity.closeAt}</div></div>
+        </div>
+        <div class="publish-status-side"><div class="publish-status-label">当前活动状态</div><span class="publish-status-value ${statusInfo.cls}">${statusInfo.label}</span></div>
+      </div>
+      <div class="admin-kpis" style="grid-template-columns:repeat(5,1fr)">
+        ${kpiCard('已发布题目',publishedTopics,'学生端可见题目','book')}
+        ${kpiCard('参与学生',state.students.length,'当前专业范围','user')}
+        ${kpiCard('已选学生',selectedCount(),`${Math.round(selectedCount()/state.students.length*100)}% 完成率`,'check')}
+        ${kpiCard('临时锁定',r?1:0,'5分钟自动释放','clock')}
+        ${kpiCard('剩余总名额',Math.max(0,totalCapacity()-usedCapacity()),`${usedCapacity()}/${totalCapacity()} 已占用`,'chart')}
+      </div>
+      <div class="settings-grid">
+        <div class="admin-card form-card">
+          ${!isDraft?`<div class="readonly-tip">${isActive?'活动正在进行中，为避免影响学生抢题，基础设置已锁定。仅允许单独调整截止时间。':'活动已结束，当前设置仅供查看。'}</div>`:''}
+          <div class="form-grid">
+            <div class="form-item full"><label class="form-label">选题名称</label><input class="form-control" id="activityName" value="${escapeHtml(state.activity.name)}" ${readonly}></div>
+            <div class="form-item"><label class="form-label">开放时间</label><input class="form-control" id="activityOpen" value="${escapeHtml(state.activity.openAt)}" ${readonly}></div>
+            <div class="form-item"><label class="form-label">截止时间</label><input class="form-control" id="activityClose" value="${escapeHtml(state.activity.closeAt)}" ${readonly}></div>
+            <div class="form-item full"><label class="form-label">选题说明</label><textarea class="form-control textarea" id="activityNote" ${readonly}>${escapeHtml(state.activity.note)}</textarea></div>
+          </div>
+        </div>
+        <div class="admin-card simple-panel">
+          <h3>${isDraft?'发布前检查':'活动运行检查'}</h3>
+          <div class="publish-check-list">
+            ${publishCheck('book','已发布题目','至少需要发布1个题目',publishedTopics+' 个',publishedTopics===0)}
+            ${publishCheck('user','参与学生','当前选题专业范围内学生',state.students.length+' 人')}
+            ${publishCheck('chart','题目总容量','建议不少于参与学生人数',totalCapacity()+' 个',!capacityEnough)}
+            ${publishCheck('check','开放时间','开放时间必须早于截止时间',validTime?'有效':'需修改',!validTime)}
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px">${tableWrap(['学号','姓名','专业','状态','题目','指导教师','锁定剩余','操作'],studentRows,'学生选题进度')}</div>`
+    );
+  };
+
+  const previousBindAdminEvents=bindAdminEvents;
+  bindAdminEvents=function(){
+    previousBindAdminEvents();
+
+    const saveDraft=document.getElementById('savePublishDraft');
+    if(saveDraft)saveDraft.onclick=()=>{
+      state.activity.name=document.getElementById('activityName').value.trim()||state.activity.name;
+      state.activity.openAt=document.getElementById('activityOpen').value.trim();
+      state.activity.closeAt=document.getElementById('activityClose').value.trim();
+      state.activity.note=document.getElementById('activityNote').value.trim();
+      if(state.activity.status==='ended')state.activity.status='draft';
+      saveState();render();showToast('选题发布设置已保存为草稿');
+    };
+
+    const publishBtn=document.getElementById('publishSelection');
+    if(publishBtn)publishBtn.onclick=()=>{
+      const published=state.topics.filter(t=>t.status==='published').length;
+      if(published===0){showToast('发布失败：请先在题目管理中发布至少一个题目');return}
+      if(!state.activity.openAt||!state.activity.closeAt||state.activity.openAt>=state.activity.closeAt){showToast('发布失败：请检查开放时间和截止时间');return}
+      const mask=showModal(`<h3>确认发布选题？</h3><p>发布后学生端将立即按照专业显示可选题目。活动进行期间，基础设置将被锁定。</p>
+        <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">确认发布</button></div>`);
+      mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+      mask.querySelector('.modal-confirm').onclick=()=>{
+        state.activity.name=document.getElementById('activityName').value.trim()||state.activity.name;
+        state.activity.openAt=document.getElementById('activityOpen').value.trim();
+        state.activity.closeAt=document.getElementById('activityClose').value.trim();
+        state.activity.note=document.getElementById('activityNote').value.trim();
+        state.activity.status='active';
+        saveState();closeModal(mask);render();showToast('选题已发布，学生端可以开始选题');
+      };
+    };
+
+    const adjust=document.getElementById('adjustDeadline');
+    if(adjust)adjust.onclick=()=>{
+      const mask=showModal(`<h3>调整选题截止时间</h3><p>活动进行中仅允许调整截止时间，不修改已开放的题目和学生范围。</p>
+        <div class="modal-field"><label>新的截止时间</label><input id="newCloseTime" value="${escapeHtml(state.activity.closeAt)}"></div>
+        <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">保存调整</button></div>`);
+      mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+      mask.querySelector('.modal-confirm').onclick=()=>{
+        const value=mask.querySelector('#newCloseTime').value.trim();
+        if(!value||value<=state.activity.openAt){showToast('截止时间必须晚于开放时间');return}
+        state.activity.closeAt=value;saveState();closeModal(mask);render();showToast('截止时间已调整');
+      };
+    };
+
+    const endBtn=document.getElementById('endSelection');
+    if(endBtn)endBtn.onclick=()=>{
+      const mask=showModal(`<h3>确认结束选题？</h3><p>结束后学生不能再锁定或确认新的题目，已有选题结果将保留。</p>
+        <div class="modal-actions"><button class="modal-cancel">取消</button><button class="modal-confirm">确认结束</button></div>`);
+      mask.querySelector('.modal-cancel').onclick=()=>closeModal(mask);
+      mask.querySelector('.modal-confirm').onclick=()=>{
+        state.activity.status='ended';
+        state.reservation=null;
+        saveState();closeModal(mask);render();showToast('选题活动已结束');
+      };
+    };
+
+    const goResults=document.getElementById('goResultsFromPublish');
+    if(goResults)goResults.onclick=()=>{state.adminPage='results';saveState();render()};
+  };
+
+  /* ---------- 学生端：锁定时不弹窗，仅最终确认时弹一次 ---------- */
+  function getLock(){
+    if(!state.reservation||!state.reservation.topicId)return null;
+    if(Number(state.reservation.expiresAt)<=Date.now()){
+      state.reservation=null;
+      saveState();
+      return null;
+    }
+    return state.reservation;
+  }
+  function getLockedTopic(){
+    const lock=getLock();
+    return lock?state.topics.find(t=>t.id===lock.topicId)||null:null;
+  }
+  function formatLockTime(ms){
+    const total=Math.max(0,Math.ceil(ms/1000));
+    const m=String(Math.floor(total/60)).padStart(2,'0');
+    const s=String(total%60).padStart(2,'0');
+    return `${m}:${s}`;
+  }
+  window.formatLockTime=formatLockTime;
+
+  function closeVisibleSheets(){
+    document.querySelectorAll('.bottom-sheet-mask').forEach(mask=>mask.remove());
+  }
+  function openFinalConfirmSheet(){
+    const lock=getLock();
+    const t=getLockedTopic();
+    if(!lock||!t){showToast('临时锁定已失效，请重新选择');render();return}
+    closeVisibleSheets();
+    const mask=document.createElement('div');
+    mask.className='bottom-sheet-mask';
+    mask.innerHTML=`<section class="bottom-sheet">
+      <div class="bottom-sheet-handle"></div>
+      <h3>确认选题</h3>
+      <p>当前题目已经为你临时锁定。确认提交后将形成正式选题结果，学生端不能自行取消。</p>
+      <div class="sheet-topic">
+        <div class="sheet-topic-title">${escapeHtml(t.title)}</div>
+        <div class="sheet-topic-meta">指导教师：${escapeHtml(t.teacher)}　题目编号：${t.id}</div>
+      </div>
+      <div class="sheet-countdown-box">
+        <div class="sheet-countdown-label">锁定剩余时间</div>
+        <div class="sheet-countdown-time reservation-countdown">${formatLockTime(Number(lock.expiresAt)-Date.now())}</div>
+      </div>
+      <div class="sheet-danger-note">请确认题目与指导教师信息无误。提交后如需更换，需联系管理人员处理。</div>
+      <div class="sheet-actions">
+        <button class="sheet-secondary" id="finalConfirmCancel">暂不确认</button>
+        <button class="sheet-primary" id="finalConfirmSubmit">确认选题</button>
+      </div>
+    </section>`;
+    document.body.appendChild(mask);
+    requestAnimationFrame(()=>mask.classList.add('show'));
+    mask.onclick=e=>{if(e.target===mask){mask.classList.remove('show');setTimeout(()=>mask.remove(),220)}};
+    mask.querySelector('#finalConfirmCancel').onclick=()=>{mask.classList.remove('show');setTimeout(()=>mask.remove(),220)};
+    mask.querySelector('#finalConfirmSubmit').onclick=()=>{
+      const currentLock=getLock();
+      const topic=getLockedTopic();
+      if(!currentLock||!topic){mask.remove();showToast('锁定已过期，请重新选择');render();return}
+      if(currentSelection()){state.reservation=null;saveState();mask.remove();showToast('你已经完成选题');render();return}
+      if(state.activity.status!=='active'||topic.status!=='published'){
+        state.reservation=null;saveState();mask.remove();showToast('确认失败：选题已结束或题目已关闭');render();return
+      }
+      const student=state.students.find(s=>s.studentNo===state.currentStudent.studentNo);
+      student.topicId=topic.id;
+      topic.selected+=1;
+      state.selectedTopicId=topic.id;
+      state.selectionTime=formatNow();
+      state.reservation=null;
+      state.studentPage='mine';
+      saveState();
+      mask.classList.remove('show');
+      setTimeout(()=>mask.remove(),220);
+      render();
+      showToast('选题成功，结果已保存');
+    };
+  }
+
+  function createLockOnly(topicId){
+    const t=state.topics.find(x=>x.id===topicId);
+    if(!t)return;
+    if(currentSelection()){showToast('你已经完成选题，如需更换请联系管理人员');return}
+    const currentLock=getLock();
+    if(currentLock){
+      if(currentLock.topicId===topicId){openFinalConfirmSheet();return}
+      showToast('你已有一个临时锁定，请先处理当前题目');
+      return
+    }
+    if(state.activity.status!=='active'){showToast('当前选题活动未开放或已结束');return}
+    if(t.status!=='published'||topicRemain(t)<=0){showToast('该题目当前没有可用名额');return}
+    state.reservation={topicId:t.id,expiresAt:Date.now()+5*60*1000,createdAt:Date.now()};
+    saveState();
+    render();
+    showToast('题目已临时锁定，请在5分钟内确认选题');
+  }
+
+  showChooseConfirm=function(id){
+    const lock=getLock();
+    if(lock&&lock.topicId===id){openFinalConfirmSheet();return}
+    createLockOnly(id);
+  };
+
+  const renderBeforeFinalPatch=render;
+  render=function(){
+    renderBeforeFinalPatch();
+
+    /* 原有“占位说明面板”不再出现，锁定入口直接进入最终确认 */
+    document.querySelectorAll('[data-open-reservation]').forEach(el=>{
+      el.onclick=openFinalConfirmSheet;
+    });
+    const continueBtn=document.getElementById('continueReservation');
+    if(continueBtn)continueBtn.onclick=openFinalConfirmSheet;
+
+    const inlineCancel=document.getElementById('cancelReservationInline');
+    if(inlineCancel)inlineCancel.onclick=()=>{
+      state.reservation=null;saveState();render();showToast('临时锁定已取消，名额已释放');
+    };
+
+    const detailBtn=document.getElementById('chooseFromDetail');
+    if(detailBtn&&getLock()&&detailTopicId===getLock().topicId){
+      detailBtn.textContent='确认选题';
+      detailBtn.onclick=openFinalConfirmSheet;
+    }
+
+    document.querySelectorAll('[data-action="choose"]').forEach(btn=>{
+      const id=btn.dataset.id;
+      const lock=getLock();
+      if(lock&&lock.topicId===id){
+        btn.textContent='确认选题';
+        btn.disabled=false;
+        btn.onclick=openFinalConfirmSheet;
+      }
+    });
+  };
+
+  render();
+})();
+</script>
+
+</body>
+</html>

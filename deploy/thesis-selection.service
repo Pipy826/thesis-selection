@@ -1,0 +1,14 @@
+[Unit]
+Description=Thesis Selection Backend
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/thesis-selection
+EnvironmentFile=/var/www/thesis-selection/.env
+ExecStart=/var/www/thesis-selection/.venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8002
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
