@@ -89,7 +89,7 @@ def topics(session: Session = Depends(get_session), student: Student = Depends(g
 
 @router.get("/mine", response_model=StudentMineOut)
 def mine(session: Session = Depends(get_session), student: Student = Depends(get_current_student)) -> StudentMineOut:
-    expire_reservations(session)
+    expire_reservations(session, activity_id=student.activity_id)
     activity = session.get(SelectionActivity, student.activity_id)
     selection = (
         session.query(ThesisSelection)

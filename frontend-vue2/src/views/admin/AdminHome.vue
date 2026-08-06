@@ -400,8 +400,7 @@ export default {
           const current = this.normalizeActivity(this.activities[0]);
           this.activityForm = { ...this.activityForm, ...current };
         }
-        await this.loadTopicsAndProgress();
-        await this.loadPublishHistory();
+        await Promise.all([this.loadTopicsAndProgress(), this.loadPublishHistory()]);
       } catch (error) {
         this.$message.error(error.message);
       } finally {
@@ -411,8 +410,9 @@ export default {
     async loadTopicsAndProgress() {
       const activity = this.activities[0];
       if (!activity) return;
-      this.topics = await fetchTopics(activity.id);
-      this.progress = await fetchActivityProgress(activity.id);
+      const [topics, progress] = await Promise.all([fetchTopics(activity.id), fetchActivityProgress(activity.id)]);
+      this.topics = topics;
+      this.progress = progress;
     },
     async loadPublishHistory() {
       const activity = this.activities[0];

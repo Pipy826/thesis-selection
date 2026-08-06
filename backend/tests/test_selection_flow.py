@@ -158,6 +158,72 @@ def test_expired_lock_releases_capacity(session):
     assert topic.locked_count == 0
 
 
+def test_expire_reservations_can_scope_to_activity(session):
+    first_activity, first_student, _, first_topic = seed_base(session, capacity=1)
+    now = datetime.now(timezone.utc)
+    second_activity = SelectionActivity(
+        code="ACT-OTHER",
+        name="鍏朵粬閫夐娲诲姩",
+        grade="2026",
+        status="published",
+        open_at=now - timedelta(days=1),
+        close_at=now + timedelta(days=3),
+        lock_minutes=5,
+    )
+    session.add(second_activity)
+    session.flush()
+    second_student = Student(
+        student_no="S003",
+        name="瀛︾敓涓?",
+        major_code="080910",
+        major_name="鏁版嵁绉戝涓庡ぇ鏁版嵁鎶€鏈?",
+        grade="2026",
+        activity_id=second_activity.id,
+    )
+    second_topic = ThesisTopic(
+        activity_id=second_activity.id,
+        topic_no="T002",
+        title="鍏朵粬娲诲姩棰樼洰",
+        teacher_name="鐜嬭€佸笀",
+        teacher_department="璁＄畻鏈哄闄?",
+        capacity=1,
+    )
+    session.add_all([second_student, second_topic])
+    session.flush()
+    first_reservation = TopicReservation(
+        activity_id=first_activity.id,
+        topic_id=first_topic.id,
+        student_id=first_student.id,
+        status="locked",
+        created_at=now - timedelta(minutes=10),
+        expires_at=now - timedelta(minutes=5),
+    )
+    second_reservation = TopicReservation(
+        activity_id=second_activity.id,
+        topic_id=second_topic.id,
+        student_id=second_student.id,
+        status="locked",
+        created_at=now - timedelta(minutes=10),
+        expires_at=now - timedelta(minutes=5),
+    )
+    first_topic.locked_count = 1
+    second_topic.locked_count = 1
+    session.add_all([first_reservation, second_reservation])
+    session.commit()
+
+    expired = expire_reservations(session, now, activity_id=first_activity.id)
+    session.commit()
+
+    session.refresh(first_topic)
+    session.refresh(second_topic)
+    session.refresh(first_reservation)
+    session.refresh(second_reservation)
+    assert expired == 1
+    assert first_reservation.status == "expired"
+    assert first_topic.locked_count == 0
+    assert second_reservation.status == "locked"
+    assert second_topic.locked_count == 1
+
 def test_listing_topics_expires_stale_locks(session):
     _, student, other_student, topic = seed_base(session, capacity=1)
     reservation = TopicReservation(

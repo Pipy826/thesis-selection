@@ -182,9 +182,14 @@ export default {
       try {
         const activities = await fetchActivities();
         const activityId = activities.length ? activities[0].id : null;
-        this.selections = await fetchSelections(activityId);
-        this.topics = await fetchTopics(activityId);
-        this.progressRows = activityId ? await fetchStudentProgress(activityId) : [];
+        const [selections, topics, progressRows] = await Promise.all([
+          fetchSelections(activityId),
+          fetchTopics(activityId),
+          activityId ? fetchStudentProgress(activityId) : Promise.resolve([])
+        ]);
+        this.selections = selections;
+        this.topics = topics;
+        this.progressRows = progressRows;
       } catch (error) {
         this.$message.error(error.message);
       } finally {

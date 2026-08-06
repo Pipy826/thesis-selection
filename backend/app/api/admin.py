@@ -206,8 +206,8 @@ def delete_topic(
     session: Session = Depends(get_session),
     _admin=Depends(require_admin),
 ) -> dict[str, bool]:
-    expire_reservations(session)
     topic = get_topic_or_404(session, topic_id)
+    expire_reservations(session, activity_id=topic.activity_id)
     if topic.selected_count > 0 or topic.locked_count > 0:
         raise HTTPException(status_code=400, detail="已有学生选择或临时锁定的题目不能删除")
     has_active_selection = session.execute(
@@ -246,7 +246,7 @@ def delete_activity_topics(
     _admin=Depends(require_admin),
 ) -> dict[str, int]:
     get_activity_or_404(session, activity_id)
-    expire_reservations(session)
+    expire_reservations(session, activity_id=activity_id)
     topics = session.execute(
         select(ThesisTopic)
         .where(ThesisTopic.activity_id == activity_id)
@@ -290,7 +290,7 @@ def activity_progress(
     _admin=Depends(require_admin),
 ) -> ActivityProgress:
     get_activity_or_404(session, activity_id)
-    expire_reservations(session)
+    expire_reservations(session, activity_id=activity_id)
     topics = session.execute(
         select(ThesisTopic)
         .where(ThesisTopic.activity_id == activity_id)
@@ -373,7 +373,7 @@ def list_reservations(
 ) -> list[ReservationAdminOut]:
     from datetime import datetime, timezone
 
-    expire_reservations(session)
+    expire_reservations(session, activity_id=activity_id)
     now = datetime.now(timezone.utc)
     stmt = (
         select(TopicReservation, Student, ThesisTopic)
@@ -410,7 +410,7 @@ def student_progress(
     from datetime import datetime, timezone
 
     get_activity_or_404(session, activity_id)
-    expire_reservations(session)
+    expire_reservations(session, activity_id=activity_id)
     now = datetime.now(timezone.utc)
     students = (
         session.execute(

@@ -73,20 +73,19 @@ def validate_activity_payload(activity: SelectionActivity) -> None:
         raise HTTPException(status_code=400, detail="閿侀鏃堕暱蹇呴』澶т簬0")
 
 
-def expire_reservations(session: Session, now: datetime | None = None) -> int:
+def expire_reservations(session: Session, now: datetime | None = None, activity_id: int | None = None) -> int:
     now = now or _now()
-    rows = (
-        session.execute(
-            select(TopicReservation).where(TopicReservation.status == ACTIVE_RESERVATION)
-        )
-        .scalars()
-        .all()
+    stmt = (
+        select(TopicReservation, ThesisTopic)
+        .join(ThesisTopic, ThesisTopic.id == TopicReservation.topic_id)
+        .where(TopicReservation.status == ACTIVE_RESERVATION)
+        .where(TopicReservation.expires_at <= now)
     )
+    if activity_id is not None:
+        stmt = stmt.where(TopicReservation.activity_id == activity_id)
+    rows = session.execute(stmt).all()
     expired_count = 0
-    for reservation in rows:
-        if _as_utc(reservation.expires_at) > now:
-            continue
-        topic = session.get(ThesisTopic, reservation.topic_id)
+    for reservation, topic in rows:
         if topic and topic.locked_count > 0:
             topic.locked_count -= 1
         reservation.status = "expired"
@@ -97,7 +96,7 @@ def expire_reservations(session: Session, now: datetime | None = None) -> int:
 
 
 def list_student_topics(session: Session, student: Student) -> list[ThesisTopic]:
-    expire_reservations(session)
+    expire_reservations(session, activity_id=student.activity_id)
     return (
         session.execute(
             select(ThesisTopic)
@@ -112,7 +111,7 @@ def list_student_topics(session: Session, student: Student) -> list[ThesisTopic]
 
 def create_reservation(session: Session, student: Student, topic_id: int) -> TopicReservation:
     now = _now()
-    expire_reservations(session, now)
+    expire_reservations(session, now, activity_id=student.activity_id)
     topic = session.execute(_topic_for_update(topic_id)).scalars().first()
     if not topic or topic.activity_id != student.activity_id or topic.status != "published":
         raise HTTPException(status_code=404, detail="棰樼洰涓嶅瓨鍦ㄦ垨涓嶅彲閫?")
@@ -165,7 +164,7 @@ def create_reservation(session: Session, student: Student, topic_id: int) -> Top
 
 def confirm_reservation(session: Session, student: Student, reservation_id: int, custom_title: str = "") -> ThesisSelection:
     now = _now()
-    expire_reservations(session, now)
+    expire_reservations(session, now, activity_id=student.activity_id)
     reservation = session.get(TopicReservation, reservation_id)
     if not reservation or reservation.student_id != student.id:
         raise HTTPException(status_code=404, detail="閿佸畾璁板綍涓嶅瓨鍦?")
@@ -174,7 +173,7 @@ def confirm_reservation(session: Session, student: Student, reservation_id: int,
     activity = session.get(SelectionActivity, reservation.activity_id)
     validate_activity_window(activity, now)
     if _as_utc(reservation.expires_at) <= now:
-        expire_reservations(session, now)
+        expire_reservations(session, now, activity_id=reservation.activity_id)
         raise HTTPException(status_code=400, detail="閿佸畾宸茶繃鏈?")
     topic = session.execute(_topic_for_update(reservation.topic_id)).scalars().first()
     if not topic or topic.locked_count <= 0:
@@ -224,7 +223,7 @@ def confirm_reservation(session: Session, student: Student, reservation_id: int,
 
 
 def publish_activity(session: Session, activity: SelectionActivity, admin: UserAccount, reason: str = "") -> SelectionActivity:
-    expire_reservations(session)
+    expire_reservations(session, activity_id=activity.id)
     validate_activity_payload(activity)
     if _as_utc(activity.close_at) <= _now():
         raise HTTPException(status_code=400, detail="鎴鏃堕棿宸茶繃锛屼笉鑳藉彂甯?")
