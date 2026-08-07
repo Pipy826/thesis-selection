@@ -56,7 +56,7 @@
 
             <div class="search-box">
               <i class="el-icon-search" />
-              <input v-model="search" placeholder="搜索题目或指导教师">
+              <input v-model="search" placeholder="搜索题目">
             </div>
 
             <div class="chips">
@@ -77,10 +77,6 @@
                     {{ topic.remaining <= 0 ? '已满' : canSelect ? '可选' : activityStatusText }}
                   </span>
                 </div>
-                <div class="topic-meta">
-                  <span>指导教师：{{ topic.teacher_name }}</span>
-                  <span>{{ topic.teacher_department }}</span>
-                </div>
                 <div class="topic-tags">
                   <span class="tag">{{ topicTypeLabel(topic) }}</span>
                   <span class="tag hint">建议专业</span>
@@ -89,7 +85,6 @@
                 <div class="topic-foot">
                   <span class="remain">剩余名额 <b>{{ topic.remaining }}</b>/{{ topic.capacity }}</span>
                   <div class="card-actions">
-                    <button class="small-btn" @click="showDetail(topic)">详情</button>
                       <button
                         class="small-btn primary"
                         :disabled="!canSelect || topic.remaining <= 0 || currentReservation || currentSelection"
@@ -125,24 +120,6 @@
       </div>
     </div>
 
-    <div v-if="detailTopic" class="detail-mask" @click.self="detailTopic = null">
-      <section class="detail-sheet">
-        <button class="detail-close" @click="detailTopic = null">×</button>
-        <h2>{{ detailTopic.title }}</h2>
-        <div class="detail-tags">
-          <span class="tag">{{ topicTypeLabel(detailTopic) }}</span>
-          <span class="tag hint">建议专业</span>
-          <span v-for="major in topicMajorTags(detailTopic)" :key="`detail-${major}`" class="tag blue">{{ major }}</span>
-        </div>
-        <div class="teacher-row">
-          <div class="avatar">{{ detailTopic.teacher_name.slice(0, 1) }}</div>
-          <div><strong>{{ detailTopic.teacher_name }} · 指导教师</strong><small>{{ detailTopic.teacher_department }}</small></div>
-        </div>
-        <div class="detail-block"><p>{{ detailTopic.requirements || '联系电话：-' }}</p></div>
-        <button class="primary-btn full-btn" :disabled="!canSelect || detailTopic.remaining <= 0 || currentReservation || currentSelection" @click="reserveFromDetail">{{ topicActionText }}</button>
-      </section>
-    </div>
-
     <div v-if="confirmOpen" class="confirm-mask" @click.self="confirmOpen = false">
       <section class="confirm-sheet">
         <div class="sheet-handle" />
@@ -167,7 +144,6 @@ export default {
     return {
       search: '',
       filter: 'all',
-      detailTopic: null,
       confirmOpen: false,
       nowMs: Date.now(),
       lastBoundaryKey: '',
@@ -259,7 +235,7 @@ export default {
     visibleTopics() {
       const keyword = this.search.trim().toLowerCase();
       return this.topics.filter(topic => {
-        const matchesKeyword = !keyword || `${topic.title}${topic.teacher_name}${topic.teacher_department}`.toLowerCase().includes(keyword);
+        const matchesKeyword = !keyword || `${topic.title}${topic.topic_type}${topic.major_name}`.toLowerCase().includes(keyword);
         const matchesFilter = this.filter === 'all'
           || (this.filter === 'available' && topic.remaining > 0)
           || (this.filter === 'fixed' && !this.isCustomTopic(topic))
@@ -455,9 +431,6 @@ export default {
         this.displayLimit += 5;
       }
     },
-    showDetail(topic) {
-      this.detailTopic = topic;
-    },
     isCustomTopic(topic) {
       return Boolean(topic && (`${topic.topic_type}${topic.title}`.includes('自拟')));
     },
@@ -487,14 +460,6 @@ export default {
       } catch (error) {
         this.$message.error(error.message);
       }
-    },
-    async reserveFromDetail() {
-      if (!this.canSelect) {
-        this.$message.warning(this.activityStatusText);
-        return;
-      }
-      await this.reserve(this.detailTopic);
-      this.detailTopic = null;
     },
     async confirm() {
       try {

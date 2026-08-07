@@ -35,17 +35,9 @@
                   <span class="green-pill">已选中</span>
                 </div>
                 <div class="selection-topic">{{ displayTitle }}</div>
-                <div class="teacher-row">
-                  <div class="avatar">{{ currentSelection.topic.teacher_name.slice(0, 1) }}</div>
-                  <div>
-                    <strong>{{ currentSelection.topic.teacher_name }}</strong>
-                    <small>{{ currentSelection.topic.teacher_department }}</small>
-                  </div>
-                </div>
                 <div class="mine-kv">
                   <div><span>学号</span><b>{{ studentProfile ? studentProfile.student_no : '-' }}</b></div>
                   <div><span>专业</span><b>{{ studentProfile ? studentProfile.major_name : '-' }}</b></div>
-                  <div><span>题目编号</span><b>{{ currentSelection.topic.topic_no }}</b></div>
                   <div v-if="currentSelection.custom_title"><span>自拟题目</span><b>{{ currentSelection.custom_title }}</b></div>
                   <div><span>选题时间</span><b>{{ formatDate(currentSelection.confirmed_at) }}</b></div>
                 </div>

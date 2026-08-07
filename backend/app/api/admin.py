@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -80,6 +82,23 @@ def get_topic_or_404(session: Session, topic_id: int) -> ThesisTopic:
     return topic
 
 
+def generate_topic_no(session: Session, activity_id: int) -> str:
+    topic_nos = session.execute(
+        select(ThesisTopic.topic_no).where(ThesisTopic.activity_id == activity_id)
+    ).scalars().all()
+    max_number = 0
+    for topic_no in topic_nos:
+        match = re.search(r"(\d+)$", str(topic_no or ""))
+        if match:
+            max_number = max(max_number, int(match.group(1)))
+    while True:
+        max_number += 1
+        candidate = f"T{max_number:03d}"
+        exists = session.execute(select(ThesisTopic.id).where(ThesisTopic.topic_no == candidate)).first()
+        if not exists:
+            return candidate
+
+
 @router.get("/activities", response_model=list[ActivityOut])
 def list_activities(
     session: Session = Depends(get_session),
@@ -151,10 +170,15 @@ def create_topic(
     _admin=Depends(require_admin),
 ) -> TopicOut:
     get_activity_or_404(session, payload.activity_id)
-    existing = session.execute(select(ThesisTopic).where(ThesisTopic.topic_no == payload.topic_no)).scalars().first()
+    topic_data = payload.model_dump()
+    topic_no = str(payload.topic_no or "").strip()
+    if not topic_no:
+        topic_no = generate_topic_no(session, payload.activity_id)
+    topic_data["topic_no"] = topic_no
+    existing = session.execute(select(ThesisTopic).where(ThesisTopic.topic_no == topic_no)).scalars().first()
     if existing:
         raise HTTPException(status_code=400, detail="题目编号已存在")
-    topic = ThesisTopic(**payload.model_dump())
+    topic = ThesisTopic(**topic_data)
     session.add(topic)
     session.commit()
     session.refresh(topic)
@@ -186,14 +210,17 @@ def update_topic(
 ) -> TopicOut:
     get_activity_or_404(session, payload.activity_id)
     topic = get_topic_or_404(session, topic_id)
+    topic_no = str(payload.topic_no or topic.topic_no).strip()
     duplicate = session.execute(
-        select(ThesisTopic).where(ThesisTopic.topic_no == payload.topic_no).where(ThesisTopic.id != topic_id)
+        select(ThesisTopic).where(ThesisTopic.topic_no == topic_no).where(ThesisTopic.id != topic_id)
     ).scalars().first()
     if duplicate:
         raise HTTPException(status_code=400, detail="题目编号已存在")
     if payload.capacity < topic.selected_count + topic.locked_count:
         raise HTTPException(status_code=400, detail="题目容量不能小于当前占用数")
-    for key, value in payload.model_dump().items():
+    topic_data = payload.model_dump()
+    topic_data["topic_no"] = topic_no
+    for key, value in topic_data.items():
         setattr(topic, key, value)
     session.commit()
     session.refresh(topic)

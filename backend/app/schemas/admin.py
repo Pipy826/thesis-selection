@@ -34,7 +34,7 @@ class ActivityOut(BaseModel):
 
 class TopicPayload(BaseModel):
     activity_id: int = Field(gt=0)
-    topic_no: str = Field(min_length=1, max_length=32)
+    topic_no: str | None = Field(default=None, max_length=32)
     title: str = Field(min_length=1, max_length=300)
     teacher_name: str = Field(default="", max_length=80)
     teacher_department: str = Field(default="", max_length=120)

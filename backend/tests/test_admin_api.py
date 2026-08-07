@@ -119,7 +119,6 @@ def test_admin_activity_topic_and_progress_flow():
 
             topic_payload = {
                 "activity_id": activity["id"],
-                "topic_no": "TOPIC-API-001",
                 "title": "管理端创建题目",
                 "teacher_name": "王老师",
                 "teacher_department": "计算机学院",
@@ -134,6 +133,7 @@ def test_admin_activity_topic_and_progress_flow():
             topic_response = client.post("/api/admin/topics", json=topic_payload, headers=headers)
             assert topic_response.status_code == 200
             topic = topic_response.json()
+            assert topic["topic_no"] == "T001"
             assert topic["remaining"] == 2
 
             publish_response = client.post(

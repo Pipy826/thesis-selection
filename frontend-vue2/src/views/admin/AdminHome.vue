@@ -41,8 +41,6 @@
               <div class="admin-card form-card">
                 <div class="form-grid">
                   <div class="form-item full"><label class="form-label">选题名称</label><el-input v-model="activityForm.name" size="small" /></div>
-                  <div class="form-item"><label class="form-label">活动编码</label><el-input v-model="activityForm.code" size="small" /></div>
-                  <div class="form-item"><label class="form-label">年级</label><el-input v-model="activityForm.grade" size="small" /></div>
                   <div class="form-item"><label class="form-label">开放时间</label><el-date-picker v-model="activityForm.open_at" type="datetime" format="yyyy-MM-dd HH:mm:ss" size="small" style="width:100%" /></div>
                   <div class="form-item"><label class="form-label">截止时间</label><el-date-picker v-model="activityForm.close_at" type="datetime" format="yyyy-MM-dd HH:mm:ss" size="small" style="width:100%" /></div>
                   <div class="form-item full"><label class="form-label">选题说明</label><el-input v-model="activityForm.description" type="textarea" :rows="3" size="small" /></div>
@@ -152,7 +150,6 @@
         </section>
         <el-dialog :title="topicDialogMode === 'create' ? '新增题目' : '编辑题目'" :visible.sync="topicDialogVisible" width="560px">
           <div class="form-grid topic-dialog-grid">
-            <div class="form-item"><label class="form-label">题目编号</label><el-input v-model="topicForm.topic_no" size="small" /></div>
             <div class="form-item"><label class="form-label">指导教师</label><el-input v-model="topicForm.teacher_name" size="small" /></div>
             <div class="form-item full"><label class="form-label">题目名称</label><el-input v-model="topicForm.title" size="small" /></div>
             <div class="form-item"><label class="form-label">题型</label><el-select v-model="topicForm.topic_type" size="small" style="width:100%"><el-option label="固定题" value="固定题" /><el-option label="自拟题" value="自拟题" /></el-select></div>
@@ -497,10 +494,11 @@ export default {
     },
     buildTopicPayload() {
       const capacity = Number(this.topicForm.capacity);
+      const topicForm = { ...this.topicForm };
+      delete topicForm.topic_no;
       const payload = {
-        ...this.topicForm,
+        ...topicForm,
         activity_id: this.activities[0].id,
-        topic_no: String(this.topicForm.topic_no || '').trim(),
         title: String(this.topicForm.title || '').trim(),
         teacher_name: String(this.topicForm.teacher_name || '').trim(),
         teacher_department: String(this.topicForm.teacher_department || '计算机学院').trim(),
@@ -512,10 +510,6 @@ export default {
         requirements: String(this.topicForm.requirements || '').trim(),
         status: this.topicForm.status || 'published'
       };
-      if (!payload.topic_no) {
-        this.$message.warning('请填写题目编号');
-        return null;
-      }
       if (!payload.title) {
         this.$message.warning('请填写题目名称');
         return null;
