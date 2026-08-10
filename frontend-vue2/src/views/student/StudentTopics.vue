@@ -22,89 +22,114 @@
               <span>{{ pullRefreshText }}</span>
             </div>
             <div class="pull-content" :style="pullContentStyle">
-            <section class="hero-card">
-              <div class="hero-top">
-                <span class="hero-kicker">{{ heroGrade }}</span>
-                <span class="status-pill" :class="activityPhase">{{ activityStatusText }}</span>
-              </div>
-              <div class="hero-main">
-                <div class="hero-title">{{ activityTitle }}</div>
-                <div class="hero-sub">{{ activityDescription }}</div>
-              </div>
-              <div class="hero-foot">
-                <div>
-                  <div class="hero-major">{{ studentMajor }}</div>
-                  <div class="hero-student">{{ studentName }} · {{ studentNo }}</div>
+            <template v-if="!majorStepDone">
+              <section class="hero-card major-hero-card">
+                <div class="hero-top">
+                  <span class="hero-kicker">{{ heroGrade }}</span>
+                  <span class="status-pill" :class="activityPhase">{{ activityStatusText }}</span>
                 </div>
-                <div class="deadline"><span>开始 {{ activityStart }}</span><strong>截止 {{ activityDeadline }}</strong></div>
-              </div>
-            </section>
-
-            <section class="phase-card" :class="activityPhase">
-              <div class="phase-icon"><i :class="phaseIcon" /></div>
-              <div class="phase-main">
-                <strong>{{ phaseTitle }}</strong>
-                <span>{{ phaseDescription }}</span>
-              </div>
-              <div v-if="countdownText" class="phase-countdown">{{ countdownText }}</div>
-            </section>
-
-            <div class="section-head">
-              <div class="section-title">可选论文题目</div>
-              <div class="section-meta">{{ visibleTopics.length }} 个</div>
-            </div>
-
-            <div class="search-box">
-              <i class="el-icon-search" />
-              <input v-model="search" placeholder="搜索题目">
-            </div>
-
-            <div class="chips">
-              <button
-                v-for="item in filters"
-                :key="item.value"
-                class="chip"
-                :class="{ active: filter === item.value }"
-                @click="filter = item.value"
-              >{{ item.label }}</button>
-            </div>
-
-            <div v-loading="loading" class="topic-list">
-              <article v-for="topic in shownTopics" :key="topic.id" class="white-card topic-card">
-                <div class="topic-head">
-                  <div class="topic-title">{{ topic.title }}</div>
-                  <span class="topic-status" :class="{ full: topic.remaining <= 0 || !canSelect }">
-                    {{ topic.remaining <= 0 ? '已满' : canSelect ? '可选' : activityStatusText }}
-                  </span>
+                <div class="hero-main">
+                  <div class="hero-title">{{ activityTitle }}</div>
+                  <div class="hero-sub">{{ activityDescription }}</div>
                 </div>
-                <div class="topic-tags">
-                  <span class="tag">{{ topicTypeLabel(topic) }}</span>
-                  <span class="tag hint">建议专业</span>
-                  <span v-for="major in topicMajorTags(topic)" :key="`${topic.id}-${major}`" class="tag blue">{{ major }}</span>
-                </div>
-                <div class="topic-foot">
-                  <span class="remain">剩余名额 <b>{{ topic.remaining }}</b>/{{ topic.capacity }}</span>
-                  <div class="card-actions">
-                      <button
-                        class="small-btn primary"
-                        :disabled="!canSelect || topic.remaining <= 0 || currentReservation || currentSelection"
-                        @click="reserve(topic)"
-                    >{{ topicActionText }}</button>
+                <div class="hero-foot">
+                  <div>
+                    <div class="hero-major">{{ studentMajor }}</div>
+                    <div class="hero-student">{{ studentName }} · {{ studentNo }}</div>
                   </div>
+                  <div class="deadline"><span>开始 {{ activityStart }}</span><strong>截止 {{ activityDeadline }}</strong></div>
                 </div>
-              </article>
+              </section>
 
-              <div v-if="!visibleTopics.length" class="white-card empty-card">
-                <div class="empty-icon"><i class="el-icon-search" /></div>
-                <h3>没有匹配的题目</h3>
-                <p>请更换搜索关键词或筛选条件。</p>
+              <section class="major-step-head">
+                <h3>请选择专业方向</h3>
+              </section>
+
+              <div class="major-option-list">
+                <button
+                  v-for="(item, index) in majorOptions"
+                  :key="item.value"
+                  class="major-option"
+                  :class="{ active: selectedMajorDirection === item.value }"
+                  @click="selectMajorDirection(item.value)"
+                >
+                  <span class="major-index">{{ index + 1 }}</span>
+                  <i :class="item.icon" />
+                  <strong>{{ item.label }}</strong>
+                  <span class="major-check"><i class="el-icon-check" /></span>
+                </button>
               </div>
 
-            </div>
+              <div class="major-tip">
+                <i class="el-icon-info" />
+                <span>请选择专业方向，系统将根据所选方向展示可选论文题目。</span>
+              </div>
+
+              <button class="enter-topic-btn" :disabled="!selectedMajorDirection" @click="enterTopicList">进入选题</button>
+            </template>
+
+            <template v-else>
+              <section class="phase-card major-current-card" :class="activityPhase">
+                <div class="phase-icon"><i class="el-icon-school" /></div>
+                <div class="phase-main">
+                  <strong>当前专业：{{ selectedMajorLabel }}</strong>
+                  <span>{{ phaseDescription }}</span>
+                </div>
+                <button class="change-major-btn" @click="changeMajorDirection">修改专业</button>
+              </section>
+
+              <div class="section-head">
+                <div class="section-title">可选论文题目</div>
+                <div class="section-meta">共 {{ visibleTopics.length }} 个</div>
+              </div>
+
+              <div class="search-box">
+                <i class="el-icon-search" />
+                <input v-model="search" placeholder="搜索题目">
+              </div>
+
+              <div class="chips">
+                <button
+                  v-for="item in filters"
+                  :key="item.value"
+                  class="chip"
+                  :class="{ active: filter === item.value }"
+                  @click="filter = item.value"
+                >{{ item.label }}</button>
+              </div>
+
+              <div v-loading="loading" class="topic-list topic-list-compact">
+                <article v-for="(topic, index) in shownTopics" :key="topic.id" class="white-card topic-card">
+                  <span class="topic-row-index">{{ index + 1 }}</span>
+                  <div class="topic-row-main">
+                    <div class="topic-title">{{ topic.title }}</div>
+                    <div class="topic-tags">
+                      <span class="tag">{{ topicTypeLabel(topic) }}</span>
+                      <span v-for="major in topicMajorTags(topic)" :key="`${topic.id}-${major}`" class="tag blue">{{ major }}</span>
+                    </div>
+                  </div>
+                  <div class="topic-row-action">
+                    <span class="remain">余 <b>{{ topic.remaining }}</b>/{{ topic.capacity }}</span>
+                    <button
+                      class="small-btn primary list-select-btn"
+                      :class="{ full: topic.remaining <= 0 || !canSelect }"
+                      :disabled="!canSelect || topic.remaining <= 0 || currentReservation || currentSelection"
+                      @click="reserve(topic)"
+                    >{{ listTopicActionText(topic) }}</button>
+                  </div>
+                </article>
+
+                <div v-if="!visibleTopics.length" class="white-card empty-card">
+                  <div class="empty-icon"><i class="el-icon-search" /></div>
+                  <h3>没有匹配的题目</h3>
+                  <p>请更换搜索关键词或筛选条件。</p>
+                </div>
+              </div>
+            </template>
             </div>
           </main>
 
-          <div v-if="currentReservation" class="locked-action-row">
+          <div v-if="currentReservation && majorStepDone" class="locked-action-row">
             <div>
               <strong>题目已临时锁定</strong>
               <span>{{ reservationCountdownText || '请完成唯一一次最终确认' }}</span>
@@ -155,7 +180,16 @@ export default {
       pullingRefresh: false,
       pullReturning: false,
       pullReturnTimer: null,
-      displayLimit: 5,
+      displayLimit: 6,
+      selectedMajorDirection: localStorage.getItem('student_major_direction') || '',
+      majorStepDone: Boolean(localStorage.getItem('student_major_direction')),
+      majorOptions: [
+        { value: '数据科学与大数据技术', label: '数据科学与大数据技术', icon: 'el-icon-data-analysis' },
+        { value: '信息安全', label: '信息安全', icon: 'el-icon-lock' },
+        { value: '网络安全与执法', label: '网络安全与执法', icon: 'el-icon-monitor' },
+        { value: '信息安全（含专升本）', label: '信息安全（含专升本）', icon: 'el-icon-school' },
+        { value: '不限专业', label: '不限专业', icon: 'el-icon-menu' }
+      ],
       filters: [
         { value: 'all', label: '全部' },
         { value: 'available', label: '有名额' },
@@ -207,19 +241,9 @@ export default {
       if (this.activityPhase === 'ended') return '题目仅供查看，可前往“我的选题”查看结果';
       return '可浏览、搜索、筛选并进行选题操作';
     },
-    phaseIcon() {
-      if (this.activityPhase === 'not_started') return 'el-icon-lock';
-      if (this.activityPhase === 'ended') return 'el-icon-time';
-      return 'el-icon-check';
-    },
-    countdownText() {
-      if (!this.activity) return '';
-      const target = this.activityPhase === 'not_started' ? this.activity.open_at : this.activity.close_at;
-      if (!target) return '';
-      const seconds = Math.max(0, Math.floor((new Date(target).getTime() - this.nowMs) / 1000));
-      if (this.activityPhase === 'not_started') return `距离开始 ${this.formatDuration(seconds)}`;
-      if (this.activityPhase === 'ongoing') return `距离截止 ${this.formatDuration(seconds)}`;
-      return '';
+    selectedMajorLabel() {
+      const option = this.majorOptions.find(item => item.value === this.selectedMajorDirection);
+      return option ? option.label : this.selectedMajorDirection || '-';
     },
     activityDeadline() {
       if (!this.activity || !this.activity.close_at) return '-';
@@ -236,11 +260,12 @@ export default {
       const keyword = this.search.trim().toLowerCase();
       return this.topics.filter(topic => {
         const matchesKeyword = !keyword || `${topic.title}${topic.topic_type}${topic.major_name}`.toLowerCase().includes(keyword);
+        const matchesMajor = this.matchesSelectedMajor(topic);
         const matchesFilter = this.filter === 'all'
           || (this.filter === 'available' && topic.remaining > 0)
           || (this.filter === 'fixed' && !this.isCustomTopic(topic))
           || (this.filter === 'custom' && this.isCustomTopic(topic));
-        return matchesKeyword && matchesFilter;
+        return matchesKeyword && matchesMajor && matchesFilter;
       });
     },
     shownTopics() {
@@ -303,6 +328,9 @@ export default {
       this.resetDisplayLimit();
     },
     topics() {
+      this.resetDisplayLimit();
+    },
+    selectedMajorDirection() {
       this.resetDisplayLimit();
     }
   },
@@ -421,15 +449,34 @@ export default {
       this.loadMoreTopicsIfNeeded();
     },
     resetDisplayLimit() {
-      this.displayLimit = 5;
+      this.displayLimit = 6;
     },
     loadMoreTopicsIfNeeded() {
       const scroll = this.$refs.topicScroll;
       if (!scroll || !this.hasMoreTopics) return;
       const distanceToBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight;
       if (distanceToBottom <= 120) {
-        this.displayLimit += 5;
+        this.displayLimit += 6;
       }
+    },
+    selectMajorDirection(value) {
+      this.selectedMajorDirection = value;
+    },
+    enterTopicList() {
+      if (!this.selectedMajorDirection) {
+        this.$message.warning('请先选择专业方向');
+        return;
+      }
+      localStorage.setItem('student_major_direction', this.selectedMajorDirection);
+      this.majorStepDone = true;
+      this.resetDisplayLimit();
+    },
+    changeMajorDirection() {
+      this.majorStepDone = false;
+      this.resetDisplayLimit();
+      this.$nextTick(() => {
+        if (this.$refs.topicScroll) this.$refs.topicScroll.scrollTop = 0;
+      });
     },
     isCustomTopic(topic) {
       return Boolean(topic && (`${topic.topic_type}${topic.title}`.includes('自拟')));
@@ -438,8 +485,29 @@ export default {
       const majorName = topic && topic.major_name ? topic.major_name : '不限专业';
       return String(majorName).split(/[+、，,；;/\s]+/).map(item => item.trim()).filter(Boolean);
     },
+    normalizeMajorDirection(value) {
+      const text = String(value || '').replace(/[（）()]/g, '').trim();
+      if (text.includes('不限')) return '不限专业';
+      if (text.includes('数据科学') || text.includes('大数据')) return '数据科学与大数据技术';
+      if (text.includes('网络安全') || text.includes('网安')) return '网络安全与执法';
+      if (text.includes('信息安全') || text.includes('信安')) return '信息安全';
+      return text;
+    },
+    matchesSelectedMajor(topic) {
+      const selected = this.normalizeMajorDirection(this.selectedMajorDirection);
+      const majors = this.topicMajorTags(topic).map(item => this.normalizeMajorDirection(item));
+      if (!selected) return false;
+      if (selected === '不限专业') return majors.includes('不限专业');
+      return majors.some(major => major === selected);
+    },
     topicTypeLabel(topic) {
       return this.isCustomTopic(topic) ? '自拟题' : '固定题';
+    },
+    listTopicActionText(topic) {
+      if (topic.remaining <= 0) return '已满';
+      if (this.currentSelection) return '已选';
+      if (this.currentReservation) return '锁定中';
+      return this.canSelect ? '选题' : this.activityStatusText;
     },
      async reserve(topic) {
        if (!this.canSelect) {

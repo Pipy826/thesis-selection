@@ -107,6 +107,7 @@ class SelectionResultOut(BaseModel):
     id: int
     student_no: str
     student_name: str
+    squad: str = ""
     major_name: str
     topic_no: str
     topic_title: str

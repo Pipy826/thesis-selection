@@ -225,7 +225,7 @@ def confirm_reservation(session: Session, student: Student, reservation_id: int,
 def publish_activity(session: Session, activity: SelectionActivity, admin: UserAccount, reason: str = "") -> SelectionActivity:
     expire_reservations(session, activity_id=activity.id)
     validate_activity_payload(activity)
-    if _as_utc(activity.close_at) <= _now():
+    if _activity_as_utc(activity.close_at) <= _now():
         raise HTTPException(status_code=400, detail="鎴鏃堕棿宸茶繃锛屼笉鑳藉彂甯?")
     topic_count = (
         session.execute(

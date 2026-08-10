@@ -20,17 +20,54 @@ function columnName(index) {
   return name;
 }
 
-function buildSheetXml(rows) {
+const STYLE_IDS = {
+  normal: 0,
+  title: 1,
+  header: 2,
+  body: 3,
+  bodyCenter: 4
+};
+
+function cellValue(cell) {
+  return cell && typeof cell === 'object' && !Array.isArray(cell) ? cell.value : cell;
+}
+
+function cellStyleId(cell) {
+  if (!cell || typeof cell !== 'object' || Array.isArray(cell)) return STYLE_IDS.normal;
+  if (Number.isInteger(cell.styleId)) return cell.styleId;
+  return STYLE_IDS[cell.style] || STYLE_IDS.normal;
+}
+
+function buildColsXml(cols = []) {
+  if (!cols.length) return '';
+  const colNodes = cols.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join('');
+  return `<cols>${colNodes}</cols>`;
+}
+
+function buildMergeCellsXml(merges = []) {
+  if (!merges.length) return '';
+  const mergeNodes = merges.map(ref => `<mergeCell ref="${xmlEscape(ref)}"/>`).join('');
+  return `<mergeCells count="${merges.length}">${mergeNodes}</mergeCells>`;
+}
+
+function buildSheetXml(sheet) {
+  const rows = sheet.rows || [];
+  const rowHeights = sheet.rowHeights || {};
   const sheetRows = rows.map((row, rowIndex) => {
-    const cells = row.map((value, colIndex) => {
+    const cells = row.map((cell, colIndex) => {
       const cellRef = `${columnName(colIndex + 1)}${rowIndex + 1}`;
+      const value = cellValue(cell);
       const text = value == null ? '' : String(value);
       const preserve = /^\s|\s$|\n|\r/.test(text) ? ' xml:space="preserve"' : '';
-      return `<c r="${cellRef}" t="inlineStr"><is><t${preserve}>${xmlEscape(text)}</t></is></c>`;
+      const styleId = cellStyleId(cell);
+      const styleAttr = styleId ? ` s="${styleId}"` : '';
+      return `<c r="${cellRef}"${styleAttr} t="inlineStr"><is><t${preserve}>${xmlEscape(text)}</t></is></c>`;
     }).join('');
-    return `<row r="${rowIndex + 1}">${cells}</row>`;
+    const height = rowHeights[rowIndex + 1];
+    const heightAttr = height ? ` ht="${height}" customHeight="1"` : '';
+    return `<row r="${rowIndex + 1}"${heightAttr}>${cells}</row>`;
   }).join('');
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${buildColsXml(sheet.cols)}<sheetData>${sheetRows}</sheetData>${buildMergeCellsXml(sheet.merges)}</worksheet>`;
 }
 
 function buildWorkbookXml(sheets) {
@@ -53,7 +90,7 @@ function buildWorkbookRelsXml(sheetCount) {
 }
 
 function buildStylesXml() {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="18"/><color theme="1"/><name val="宋体"/><family val="2"/></font><font><b/><sz val="11"/><color theme="1"/><name val="宋体"/><family val="2"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
 
 function buildCorePropsXml() {
@@ -177,7 +214,10 @@ function buildZip(entries) {
 export function buildXlsxBlob(sheets) {
   const normalizedSheets = sheets.map((sheet, index) => ({
     name: sheet.name || `Sheet${index + 1}`,
-    rows: sheet.rows || []
+    rows: sheet.rows || [],
+    cols: sheet.cols || [],
+    merges: sheet.merges || [],
+    rowHeights: sheet.rowHeights || {}
   }));
   const entries = [
     { name: '[Content_Types].xml', content: buildContentTypesXml(normalizedSheets.length) },
@@ -189,7 +229,7 @@ export function buildXlsxBlob(sheets) {
     { name: 'xl/styles.xml', content: buildStylesXml() },
     ...normalizedSheets.map((sheet, index) => ({
       name: `xl/worksheets/sheet${index + 1}.xml`,
-      content: buildSheetXml(sheet.rows)
+      content: buildSheetXml(sheet)
     }))
   ];
   return buildZip(entries);

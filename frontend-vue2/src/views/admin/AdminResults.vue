@@ -22,6 +22,7 @@
           <div class="admin-page-head">
             <div><h2>选题结果</h2><p>查看最终选题数据并导出结果或未选学生名单</p></div>
             <div class="admin-actions">
+              <button class="admin-btn" title="导出全部题目及已选学生信息" @click="exportAllTopics"><i class="el-icon-download" />导出全部选题</button>
               <button class="admin-btn" title="导出当前筛选条件下的未选学生" @click="exportUnselected"><i class="el-icon-download" />导出当前筛选未选学生</button>
               <button class="admin-btn primary" title="导出当前筛选条件下的选题结果" @click="exportResults"><i class="el-icon-download" />导出当前筛选选题结果</button>
             </div>
@@ -88,6 +89,7 @@ export default {
   data() {
     return {
       loading: false,
+      currentActivity: null,
       selections: [],
       topics: [],
       progressRows: [],
@@ -114,7 +116,7 @@ export default {
         return {
           ...selection,
           grade: progress.grade || '',
-          squad: progress.squad || ''
+          squad: progress.squad || selection.squad || ''
         };
       });
     },
@@ -142,6 +144,17 @@ export default {
     },
     fullTopicCount() {
       return this.topics.filter(topic => topic.remaining <= 0).length;
+    },
+    selectionRowsByTopicNo() {
+      const rows = new Map();
+      this.enrichedSelections.forEach(selection => {
+        const key = String(selection.topic_no || '');
+        if (!rows.has(key)) {
+          rows.set(key, []);
+        }
+        rows.get(key).push(selection);
+      });
+      return rows;
     }
   },
   created() {
@@ -174,6 +187,20 @@ export default {
     resetExportFilters() {
       this.exportFilters = { grade: 'all', major: 'all', squad: 'all', teacher: 'all' };
     },
+    compareTopicNo(a, b) {
+      const left = String(a.topic_no || '');
+      const right = String(b.topic_no || '');
+      const leftNumber = this.extractTopicNoNumber(left);
+      const rightNumber = this.extractTopicNoNumber(right);
+      if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber) && leftNumber !== rightNumber) {
+        return leftNumber - rightNumber;
+      }
+      return left.localeCompare(right, 'zh-CN', { numeric: true, sensitivity: 'base' });
+    },
+    extractTopicNoNumber(value) {
+      const matches = String(value).match(/\d+/g);
+      return matches ? Number(matches[matches.length - 1]) : NaN;
+    },
     handleResultsPageChange(page) {
       this.resultsPage = page;
     },
@@ -181,7 +208,8 @@ export default {
       this.loading = true;
       try {
         const activities = await fetchActivities();
-        const activityId = activities.length ? activities[0].id : null;
+        this.currentActivity = activities.length ? activities[0] : null;
+        const activityId = this.currentActivity ? this.currentActivity.id : null;
         const [selections, topics, progressRows] = await Promise.all([
           fetchSelections(activityId),
           fetchTopics(activityId),
@@ -203,6 +231,9 @@ export default {
     download(filename, rows) {
       downloadXlsx(filename, [{ name: '导出结果', rows }]);
     },
+    cell(value, style) {
+      return { value, style };
+    },
     exportResults() {
       if (!this.filteredSelections.length) {
         this.$message.warning('当前筛选条件下没有可导出的选题结果');
@@ -223,6 +254,42 @@ export default {
         ])
       ]);
       this.$message.success('选题结果已导出');
+    },
+    exportAllTopics() {
+      if (!this.topics.length) {
+        this.$message.warning('当前没有可导出的选题');
+        return;
+      }
+      const sortedTopics = [...this.topics].sort(this.compareTopicNo);
+      const grade = this.currentActivity && this.currentActivity.grade ? this.currentActivity.grade : new Date().getFullYear();
+      const rows = [
+        [
+          this.cell(`${grade}届本科毕业论文（设计）选题`, 'title'),
+          this.cell('', 'title'),
+          this.cell('', 'title'),
+          this.cell('', 'title'),
+          this.cell('', 'title')
+        ],
+        ['序号', '论文（设计）选题', '建议学生专业', '学生姓名', '区队'].map(value => this.cell(value, 'header')),
+        ...sortedTopics.map((topic, index) => {
+          const selectedRows = this.selectionRowsByTopicNo.get(String(topic.topic_no || '')) || [];
+          return [
+            this.cell(index + 1, 'bodyCenter'),
+            this.cell(topic.title, 'body'),
+            this.cell(topic.major_name, 'bodyCenter'),
+            this.cell(selectedRows.map(item => item.student_name).filter(Boolean).join('、'), 'bodyCenter'),
+            this.cell(selectedRows.map(item => item.squad).filter(Boolean).join('、'), 'bodyCenter')
+          ];
+        })
+      ];
+      downloadXlsx('全部选题及学生信息.xlsx', [{
+        name: 'Sheet1',
+        rows,
+        cols: [6, 85, 23, 15, 10],
+        merges: ['A1:E1'],
+        rowHeights: { 1: 30, 2: 24 }
+      }]);
+      this.$message.success(`已导出 ${sortedTopics.length} 个选题`);
     },
     exportUnselected() {
       if (!this.filteredUnselectedRows.length) {

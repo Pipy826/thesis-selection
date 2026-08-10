@@ -608,6 +608,7 @@ def list_selections(
             id=selection.id,
             student_no=student.student_no,
             student_name=student.name,
+            squad=student.squad,
             major_name=student.major_name,
             topic_no=topic.topic_no,
             topic_title=topic.title,

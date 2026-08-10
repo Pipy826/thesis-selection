@@ -415,7 +415,7 @@ export default {
       const activity = this.activities[0];
       this.publishHistory = activity ? await fetchActivityHistory(activity.id) : [];
     },
-    async saveActivity() {
+    async saveActivity(options = {}) {
       try {
         const payload = { ...this.activityForm, open_at: this.formatLocalDateTime(this.activityForm.open_at), close_at: this.formatLocalDateTime(this.activityForm.close_at) };
         const activity = this.currentActivityId ? await updateActivity(this.currentActivityId, payload) : await createActivity(payload);
@@ -424,18 +424,29 @@ export default {
         this.activityForm = { ...this.activityForm, ...normalizedActivity };
         await this.loadTopicsAndProgress();
         await this.loadPublishHistory();
-        this.$message.success('设置已保存，发布需单独确认');
+        if (!options.silent) {
+          this.$message.success('设置已保存，发布需单独确认');
+        }
       } catch (error) {
         this.$message.error(error.message);
+        if (options.rethrow) {
+          throw error;
+        }
       }
     },
     async confirmPublish() {
-      if (!this.currentActivityId) {
-        await this.saveActivity();
+      if (!this.timeValid) {
+        this.$message.warning('开放时间必须早于截止时间');
+        return;
       }
-      if (!this.currentActivityId) return;
+      if (new Date(this.activityForm.close_at).getTime() <= Date.now()) {
+        this.$message.warning('截止时间已过，请先把截止时间改到当前时间之后再发布');
+        return;
+      }
       try {
         await this.$confirm('发布后学生端将按开放时间进入可锁题状态，后端会强制校验截止时间。确认发布？', '确认发布选题', { type: 'warning' });
+        await this.saveActivity({ silent: true, rethrow: true });
+        if (!this.currentActivityId) return;
         const activity = await publishActivity(this.currentActivityId, '管理员确认发布');
         const normalizedActivity = this.normalizeActivity(activity);
         this.activities = [normalizedActivity];
