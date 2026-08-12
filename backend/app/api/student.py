@@ -21,7 +21,7 @@ from ..schemas.student import (
     StudentTopic,
     TopicReservationOut,
 )
-from ..services.selection import _activity_as_utc, _as_utc, confirm_reservation, create_reservation, expire_reservations, list_student_topics
+from ..services.selection import _activity_as_utc, _as_utc, confirm_reservation, create_reservation, expire_reservations, list_student_topics, release_student_reservation
 from ..services.selection import cancel_student_selection
 
 router = APIRouter(prefix="/api/student", tags=["student"])
@@ -174,6 +174,17 @@ def reserve(
     reservation = create_reservation(session, student, payload.topic_id)
     session.commit()
     return serialize_reservation(reservation)
+
+
+@router.post("/reservations/{reservation_id}/release")
+def release_reservation_action(
+    reservation_id: int,
+    session: Session = Depends(get_session),
+    student: Student = Depends(get_current_student),
+) -> dict[str, bool]:
+    release_student_reservation(session, student, reservation_id)
+    session.commit()
+    return {"ok": True}
 
 
 @router.post("/confirm", response_model=ConfirmResult)

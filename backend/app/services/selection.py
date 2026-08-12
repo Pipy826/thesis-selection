@@ -302,6 +302,22 @@ def release_reservation(session: Session, reservation_id: int, admin: UserAccoun
     return reservation
 
 
+def release_student_reservation(session: Session, student: Student, reservation_id: int, reason: str = "学生自行释放锁定") -> TopicReservation:
+    reservation = session.get(TopicReservation, reservation_id)
+    if not reservation or reservation.student_id != student.id or reservation.activity_id != student.activity_id:
+        raise HTTPException(status_code=404, detail="锁定记录不存在")
+    if reservation.status != ACTIVE_RESERVATION:
+        raise HTTPException(status_code=400, detail="锁定记录已失效")
+    topic = session.get(ThesisTopic, reservation.topic_id)
+    if topic and topic.locked_count > 0:
+        topic.locked_count -= 1
+    reservation.status = "released"
+    reservation.reason = reason
+    _log(session, student.student_no, "release_reservation", str(reservation.id), "locked", "released", reason)
+    session.flush()
+    return reservation
+
+
 def cancel_selection(session: Session, selection_id: int, admin: UserAccount, reason: str) -> ThesisSelection:
     if not reason.strip():
         raise HTTPException(status_code=400, detail="鍙栨秷閫夐蹇呴』濉啓鍘熷洜")

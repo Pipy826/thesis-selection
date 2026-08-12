@@ -78,6 +78,17 @@
                 <button class="change-major-btn" @click="changeMajorDirection">修改专业</button>
               </section>
 
+              <section v-if="currentReservation" class="locked-top-card">
+                <div>
+                  <strong>题目已临时锁定</strong>
+                  <span>{{ reservationCountdownText || '请完成唯一一次最终确认' }}</span>
+                </div>
+                <div class="locked-top-actions">
+                  <button class="release-lock top" @click="releaseLock">释放锁定</button>
+                  <button class="confirm-lock top" @click="confirmOpen = true">确认选题</button>
+                </div>
+              </section>
+
               <div class="section-head">
                 <div class="section-title">可选论文题目</div>
                 <div class="section-meta">共 {{ visibleTopics.length }} 个</div>
@@ -112,8 +123,8 @@
                     <span class="remain">余 <b>{{ topic.remaining }}</b>/{{ topic.capacity }}</span>
                     <button
                       class="small-btn primary list-select-btn"
-                      :class="{ full: topic.remaining <= 0 || !canSelect }"
-                      :disabled="!canSelect || topic.remaining <= 0 || currentReservation || currentSelection"
+                      :class="{ selected: isSelectedTopic(topic), full: !isSelectedTopic(topic) && (topic.remaining <= 0 || !canSelect), locked: !isSelectedTopic(topic) && currentReservation }"
+                      :disabled="isSelectedTopic(topic) || !canSelect || topic.remaining <= 0 || currentReservation || currentSelection"
                       @click="reserve(topic)"
                     >{{ listTopicActionText(topic) }}</button>
                   </div>
@@ -129,13 +140,10 @@
             </div>
           </main>
 
-          <div v-if="currentReservation && majorStepDone" class="locked-action-row">
-            <div>
-              <strong>题目已临时锁定</strong>
-              <span>{{ reservationCountdownText || '请完成唯一一次最终确认' }}</span>
-            </div>
-            <button class="confirm-lock" @click="confirmOpen = true">确认选题</button>
-          </div>
+          <button v-if="majorStepDone && showBackTop" class="mobile-back-top" @click="scrollToTop">
+            <i class="el-icon-top" />
+            <span>顶部</span>
+          </button>
 
           <nav class="mobile-bottom">
             <button class="tab-item active"><i class="el-icon-tickets" /><span>选题</span></button>
@@ -157,6 +165,7 @@
         </div>
       </section>
     </div>
+
   </div>
 </template>
 
@@ -180,6 +189,7 @@ export default {
       pullingRefresh: false,
       pullReturning: false,
       pullReturnTimer: null,
+      showBackTop: false,
       displayLimit: 6,
       selectedMajorDirection: localStorage.getItem('student_major_direction') || '',
       majorStepDone: Boolean(localStorage.getItem('student_major_direction')),
@@ -335,7 +345,7 @@ export default {
     }
   },
   methods: {
-    ...mapActions(['loadStudentMine', 'loadTopics', 'reserveTopic', 'confirmCurrent']),
+    ...mapActions(['loadStudentMine', 'loadTopics', 'reserveTopic', 'confirmCurrent', 'releaseCurrentReservation']),
     parseReservationExpiresMs(value) {
       if (!value) return NaN;
       const text = String(value);
@@ -446,7 +456,15 @@ export default {
       }, 380);
     },
     handleScroll() {
+      const scroll = this.$refs.topicScroll;
+      this.showBackTop = Boolean(scroll && scroll.scrollTop > 260);
       this.loadMoreTopicsIfNeeded();
+    },
+    scrollToTop() {
+      const scroll = this.$refs.topicScroll;
+      if (!scroll) return;
+      scroll.scrollTo({ top: 0, behavior: 'smooth' });
+      this.showBackTop = false;
     },
     resetDisplayLimit() {
       this.displayLimit = 6;
@@ -483,31 +501,46 @@ export default {
     },
     topicMajorTags(topic) {
       const majorName = topic && topic.major_name ? topic.major_name : '不限专业';
-      return String(majorName).split(/[+、，,；;/\s]+/).map(item => item.trim()).filter(Boolean);
+      const tags = String(majorName)
+        .split(/[+、，,；;/\s]+/)
+        .map(item => this.normalizeMajorDirection(item))
+        .filter(Boolean);
+      return [...new Set(tags)];
     },
     normalizeMajorDirection(value) {
-      const text = String(value || '').replace(/[（）()]/g, '').trim();
-      if (text.includes('不限')) return '不限专业';
-      if (text.includes('数据科学') || text.includes('大数据')) return '数据科学与大数据技术';
-      if (text.includes('网络安全') || text.includes('网安')) return '网络安全与执法';
-      if (text.includes('信息安全') || text.includes('信安')) return '信息安全';
+      const text = String(value || '').trim();
+      const compact = text.replace(/\s+/g, '');
+      if (!compact) return '';
+      if (compact.includes('不限')) return '不限专业';
+      if (compact.includes('专升本') && (compact.includes('信息安全') || compact.includes('信安'))) return '信息安全（含专升本）';
+      if (compact.includes('数据科学') || compact.includes('大数据')) return '数据科学与大数据技术';
+      if (compact.includes('网络安全') || compact.includes('网安')) return '网络安全与执法';
+      if (compact.includes('信息安全') || compact.includes('信安')) return '信息安全';
       return text;
+    },
+    topicMatchesSelectedMajor(selected, major) {
+      if (!selected) return false;
+      if (selected === '信息安全') return major === '信息安全' || major === '信息安全（含专升本）';
+      if (selected === '不限专业') return major === '不限专业';
+      return major === selected;
     },
     matchesSelectedMajor(topic) {
       const selected = this.normalizeMajorDirection(this.selectedMajorDirection);
-      const majors = this.topicMajorTags(topic).map(item => this.normalizeMajorDirection(item));
-      if (!selected) return false;
-      if (selected === '不限专业') return majors.includes('不限专业');
-      return majors.some(major => major === selected);
+      const majors = this.topicMajorTags(topic);
+      return majors.some(major => this.topicMatchesSelectedMajor(selected, major));
     },
     topicTypeLabel(topic) {
       return this.isCustomTopic(topic) ? '自拟题' : '固定题';
     },
+    isSelectedTopic(topic) {
+      return Boolean(this.currentSelection && topic && this.currentSelection.topic_id === topic.id);
+    },
     listTopicActionText(topic) {
+      if (this.isSelectedTopic(topic)) return '已选中';
       if (topic.remaining <= 0) return '已满';
       if (this.currentSelection) return '已选';
-      if (this.currentReservation) return '锁定中';
-      return this.canSelect ? '选题' : this.activityStatusText;
+      if (this.currentReservation) return '已锁定';
+      return this.canSelect ? '锁定' : this.activityStatusText;
     },
      async reserve(topic) {
        if (!this.canSelect) {
@@ -536,6 +569,15 @@ export default {
         this.$message.success('选题确认成功');
       } catch (error) {
         this.$message.error(error.message);
+      }
+    },
+    async releaseLock() {
+      try {
+        await this.releaseCurrentReservation();
+        this.$message.success('已释放锁定');
+      } catch (error) {
+        await Promise.all([this.loadStudentMine(), this.loadTopics()]).catch(() => undefined);
+        this.$message.error(error.message || '释放锁定失败');
       }
     },
     logoutAndGo() {

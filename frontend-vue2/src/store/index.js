@@ -1,7 +1,7 @@
 import Vue from 'vue';
 import Vuex from 'vuex';
 import { fetchMe, login } from '../api/auth';
-import { cancelStudentSelection, confirmReservation, createReservation, fetchStudentMine, fetchStudentTopics } from '../api/student';
+import { cancelStudentSelection, confirmReservation, createReservation, fetchStudentMine, fetchStudentTopics, releaseReservation } from '../api/student';
 
 Vue.use(Vuex);
 
@@ -105,6 +105,15 @@ export default new Vuex.Store({
       return result;
    }
     ,
+    async releaseCurrentReservation({ state, commit, dispatch }) {
+      if (!state.currentReservation) {
+        throw new Error('当前没有有效锁定');
+      }
+      await releaseReservation(state.currentReservation.id);
+      commit('setReservation', null);
+      await dispatch('loadStudentMine');
+      await dispatch('loadTopics');
+    },
     async cancelCurrentSelection({ state, commit, dispatch }, reason = '学生自行取消') {
       if (!state.currentSelection) {
         throw new Error('当前没有已确认选题');

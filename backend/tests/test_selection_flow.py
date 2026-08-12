@@ -16,6 +16,7 @@ from backend.app.services.selection import (
     create_reservation,
     expire_reservations,
     list_student_topics,
+    release_student_reservation,
 )
 
 
@@ -132,6 +133,38 @@ def test_student_cannot_hold_two_active_locks(session):
         create_reservation(session, student, topic.id)
     assert exc.value.status_code == 400
     assert exc.value.detail == "浣犲凡缁忔湁涓€涓湁鏁堥攣瀹?"
+
+
+def test_student_can_release_current_lock(session):
+    _, student, _, topic = seed_base(session, capacity=1)
+    reservation = create_reservation(session, student, topic.id)
+    session.commit()
+
+    released = release_student_reservation(session, student, reservation.id)
+    session.commit()
+
+    session.refresh(topic)
+    assert released.status == "released"
+    assert topic.locked_count == 0
+    assert topic.capacity - topic.selected_count - topic.locked_count == 1
+
+    next_reservation = create_reservation(session, student, topic.id)
+    assert next_reservation.status == "locked"
+
+
+def test_student_cannot_release_other_students_lock(session):
+    _, student, other_student, topic = seed_base(session, capacity=1)
+    reservation = create_reservation(session, student, topic.id)
+    session.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        release_student_reservation(session, other_student, reservation.id)
+    assert exc.value.status_code == 404
+
+    session.refresh(topic)
+    session.refresh(reservation)
+    assert reservation.status == "locked"
+    assert topic.locked_count == 1
 
 
 def test_expired_lock_releases_capacity(session):
