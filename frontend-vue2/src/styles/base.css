@@ -19,18 +19,21 @@ button:disabled{cursor:not-allowed;opacity:.55}
 .phone-wrap{width:422px;padding:16px;background:rgba(255,255,255,.56);border:1px solid rgba(255,255,255,.92);border-radius:34px;box-shadow:0 30px 80px rgba(43,55,91,.18)}
 .phone{width:390px;height:844px;background:var(--bg);overflow:hidden;position:relative;border-radius:24px;box-shadow:0 12px 30px rgba(27,39,71,.12)}
 .phone-content{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
-.mobile-topbar{height:58px;flex:0 0 58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative}
-.mobile-title{font-size:18px;font-weight:700}
-.mobile-logout{position:absolute;right:13px;height:30px;padding:0 9px;border-radius:9px;background:#F0F2F8;color:#687082;font-size:11px;font-weight:700}
-.mobile-scroll{flex:1;overflow:auto;padding:18px 16px 96px;scrollbar-width:none;position:relative;overscroll-behavior:contain}
+.mobile-topbar{height:56px;flex:0 0 56px;background:#fff;display:flex;align-items:center;padding:0 16px;position:relative}
+.mobile-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.mobile-brand-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#F0EEFF;color:var(--primary);font-size:19px;flex:none}
+.mobile-title{font-size:19px;font-weight:800;line-height:1}
+.mobile-logout{position:absolute;right:16px;height:32px;padding:0 10px;border-radius:10px;background:#F5F6FA;color:var(--primary);font-size:13px;font-weight:800}
+.mobile-tabs{height:42px;flex:0 0 42px;display:grid;grid-template-columns:repeat(2,1fr);padding:0 34px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(31,44,83,.04);position:relative;z-index:3}
+.mobile-tab{height:42px;background:transparent;color:#69748B;font-size:14px;font-weight:700;position:relative}
+.mobile-tab.active{color:var(--primary)}
+.mobile-tab.active:after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:3px;border-radius:3px 3px 0 0;background:var(--primary);transform:translateX(-50%)}
+.mobile-scroll{flex:1;overflow:auto;padding:18px 16px 28px;scrollbar-width:none;position:relative;overscroll-behavior:contain}
 .mobile-scroll::-webkit-scrollbar{display:none}
 .pull-content{will-change:transform}
 .pull-refresh{position:absolute;left:16px;right:16px;top:8px;height:28px;color:#7B8493;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;pointer-events:none;z-index:2;transition:opacity .16s ease,transform .16s ease}.pull-refresh.active{color:var(--primary)}.pull-refresh.refreshing i{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.mobile-bottom{position:absolute;left:0;right:0;bottom:0;height:78px;background:rgba(255,255,255,.97);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,1fr);padding:8px 32px 10px;z-index:4}
-.mobile-back-top{position:absolute;right:18px;bottom:88px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.96);border:1px solid #DCE3F0;box-shadow:0 10px 24px rgba(31,44,83,.16);color:var(--primary);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:800}.mobile-back-top i{font-size:16px;line-height:1}.mobile-back-top span{line-height:1}
-.tab-item{background:transparent;color:#7B8493;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px}
-.tab-item i{font-size:23px}.tab-item.active{color:var(--primary);font-weight:700}
-.mine-scroll{padding-bottom:96px}
+.mobile-back-top{position:absolute;right:18px;bottom:18px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.96);border:1px solid #DCE3F0;box-shadow:0 10px 24px rgba(31,44,83,.16);color:var(--primary);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:800}.mobile-back-top i{font-size:16px;line-height:1}.mobile-back-top span{line-height:1}
+.mine-scroll{padding-bottom:28px}
 .selection-success{padding:24px 18px;text-align:center}
 .success-mark{width:58px;height:58px;border-radius:19px;margin:0 auto 11px;display:grid;place-items:center;background:#E7F9F1;color:#0A9868;font-size:28px}
 .success-title{font-size:20px;font-weight:800}

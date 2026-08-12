@@ -6,7 +6,7 @@ import LoginView from '@/views/LoginView.vue';
 import { getStoredToken } from '@/api/auth';
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory('/desktop/'),
   routes: [
     { path: '/', redirect: '/student/select' },
     { path: '/login', name: 'login', component: LoginView, meta: { title: '登录' } },

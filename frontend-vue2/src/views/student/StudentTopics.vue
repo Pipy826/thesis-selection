@@ -4,9 +4,16 @@
       <div class="phone">
         <div class="phone-content">
           <header class="mobile-topbar">
-            <span class="mobile-title">毕业论文选题</span>
+            <div class="mobile-brand">
+              <span class="mobile-brand-icon"><i class="el-icon-collection-tag" /></span>
+              <span class="mobile-title">论文选题</span>
+            </div>
             <button class="mobile-logout" @click="logoutAndGo">退出</button>
           </header>
+          <nav class="mobile-tabs">
+            <button class="mobile-tab active">选题</button>
+            <button class="mobile-tab" @click="$router.push({ name: 'student-mine' })">我的选题</button>
+          </nav>
 
           <main
             ref="topicScroll"
@@ -145,10 +152,6 @@
             <span>顶部</span>
           </button>
 
-          <nav class="mobile-bottom">
-            <button class="tab-item active"><i class="el-icon-tickets" /><span>选题</span></button>
-            <button class="tab-item" @click="$router.push({ name: 'student-mine' })"><i class="el-icon-user" /><span>我的选题</span></button>
-          </nav>
         </div>
       </div>
     </div>

@@ -8,7 +8,8 @@
 
 ```text
 /var/www/thesis-selection          # Gitee 拉取的源码目录
-/var/www/thesis-selection-web      # Nginx 对外访问的前端静态目录
+/var/www/thesis-selection-mobile   # Nginx 对外访问的 Vue2 移动端静态目录
+/var/www/thesis-selection-desktop  # Nginx 对外访问的 Vue3 桌面端静态目录
 /var/lib/thesis-selection/data     # SQLite 运行数据库目录
 /etc/thesis-selection/thesis.env   # 服务器私有配置文件
 ```
@@ -18,7 +19,7 @@
 - Git 目录只放源码。
 - `.env`、数据库、前端构建产物不放进 Git。
 - 后端由 systemd 启动，监听 `127.0.0.1:8002`。
-- Nginx 对外监听 80 端口，根路径访问前端，`/api/` 反向代理到后端。
+- Nginx 对外监听 80 端口，`/mobile/` 访问移动端，`/desktop/` 访问桌面端，`/api/` 反向代理到后端。
 
 ## 代码来源
 
@@ -90,15 +91,12 @@ systemctl restart thesis-selection
 
 ## Nginx 配置
 
-推荐让 Nginx 指向独立前端目录：
+推荐让 Nginx 分别指向移动端和桌面端静态目录：
 
 ```nginx
 server {
     listen 80;
     server_name 81.70.191.136;
-
-    root /var/www/thesis-selection-web;
-    index index.html;
 
     location /api/ {
         proxy_pass http://127.0.0.1:8002;
@@ -108,8 +106,18 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    location / {
-        try_files $uri $uri/ /index.html;
+    location = / {
+        return 302 /desktop/;
+    }
+
+    location /mobile/ {
+        alias /var/www/thesis-selection-mobile/;
+        try_files $uri $uri/ /mobile/index.html;
+    }
+
+    location /desktop/ {
+        alias /var/www/thesis-selection-desktop/;
+        try_files $uri $uri/ /desktop/index.html;
     }
 }
 ```

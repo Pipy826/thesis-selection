@@ -4,9 +4,16 @@
       <div class="phone">
         <div class="phone-content">
           <header class="mobile-topbar">
-            <span class="mobile-title">我的选题</span>
+            <div class="mobile-brand">
+              <span class="mobile-brand-icon"><i class="el-icon-collection-tag" /></span>
+              <span class="mobile-title">论文选题</span>
+            </div>
             <button class="mobile-logout" @click="logoutAndGo">退出</button>
           </header>
+          <nav class="mobile-tabs">
+            <button class="mobile-tab" @click="$router.push({ name: 'student-topics' })">选题</button>
+            <button class="mobile-tab active">我的选题</button>
+          </nav>
 
           <main
             ref="mineScroll"
@@ -62,11 +69,6 @@
             </section>
             </div>
           </main>
-
-          <nav class="mobile-bottom">
-            <button class="tab-item" @click="$router.push({ name: 'student-topics' })"><i class="el-icon-tickets" /><span>选题</span></button>
-            <button class="tab-item active"><i class="el-icon-user" /><span>我的选题</span></button>
-          </nav>
 
           <div v-if="cancelConfirmOpen" class="confirm-mask" @click.self="cancelConfirmOpen = false">
             <section class="confirm-sheet">
