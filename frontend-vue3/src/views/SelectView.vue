@@ -144,15 +144,24 @@
 
       <div class="card table-card">
         <table>
+          <colgroup>
+            <col class="col-index" />
+            <col class="col-title" />
+            <col class="col-type" />
+            <col class="col-major" />
+            <col class="col-quota" />
+            <col class="col-status" />
+            <col class="col-action" />
+          </colgroup>
           <thead>
             <tr>
-              <th style="width: 70px">序号</th>
+              <th>序号</th>
               <th>论文题目</th>
-              <th style="width: 100px">题目类型</th>
-              <th style="width: 180px">专业方向</th>
-              <th style="width: 90px">名额</th>
-              <th style="width: 90px">状态</th>
-              <th style="width: 100px">操作</th>
+              <th>题目类型</th>
+              <th>专业方向</th>
+              <th>名额</th>
+              <th>状态</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>

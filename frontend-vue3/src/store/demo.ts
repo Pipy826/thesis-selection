@@ -180,10 +180,36 @@ export async function cancelSelection() {
 }
 
 export function topicMajorTags(topic: Topic) {
-  const tags = String(topic.major || '不限专业')
+  const majorText = String(topic.major || '不限专业');
+  const knownTags = extractKnownMajorTags(majorText);
+  if (knownTags.length) return knownTags;
+  const tags = majorText
     .split(/[+、，,；;/\s]+/)
     .map(normalizeMajorDirection)
     .filter(Boolean);
+  return [...new Set(tags)];
+}
+
+function extractKnownMajorTags(value: string) {
+  const compact = String(value || '').replace(/\s+/g, '');
+  if (!compact) return [];
+  if (compact.includes('不限')) return ['不限专业'];
+  const tags: string[] = [];
+  if (compact.includes('数据科学与大数据技术') || compact.includes('数据科学与大数据专业') || compact.includes('大数据专业')) {
+    tags.push('数据科学与大数据技术');
+  }
+  if (compact.includes('网络安全与执法')) {
+    tags.push('网络安全与执法');
+  }
+  if (compact.includes('信息安全（含专升本）') || compact.includes('信息安全(含专升本)')) {
+    tags.push('信息安全（含专升本）');
+  }
+  const withoutUpgrade = compact
+    .replace(/信息安全[（(]含专升本[）)]/g, '')
+    .replace(/信安[（(]含专升本[）)]/g, '');
+  if (withoutUpgrade.includes('信息安全') || withoutUpgrade.includes('信安')) {
+    tags.push('信息安全');
+  }
   return [...new Set(tags)];
 }
 

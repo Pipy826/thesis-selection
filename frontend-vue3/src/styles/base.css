@@ -609,9 +609,11 @@ b {
 
 .major-tags {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 .activity-card {
@@ -1065,6 +1067,35 @@ b {
 table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.col-index {
+  width: 70px;
+}
+
+.col-title {
+  width: 43%;
+}
+
+.col-type {
+  width: auto;
+}
+
+.col-major {
+  width: 300px;
+}
+
+.col-quota {
+  width: auto;
+}
+
+.col-status {
+  width: auto;
+}
+
+.col-action {
+  width: auto;
 }
 
 thead th {
