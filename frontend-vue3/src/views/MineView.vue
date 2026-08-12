@@ -9,7 +9,6 @@
         <div class="empty-icon"><Tickets /></div>
         <h3>你还没有完成毕业论文选题</h3>
         <p>{{ demo.mine?.reservation ? '当前存在临时锁定，请返回选题页确认。' : '可以返回选题页浏览并选择论文题目。' }}</p>
-        <button class="btn primary" @click="backToSelect">返回选题</button>
       </div>
     </div>
 

@@ -193,7 +193,7 @@ export default {
       pullReturning: false,
       pullReturnTimer: null,
       showBackTop: false,
-      displayLimit: 6,
+      displayLimit: 7,
       selectedMajorDirection: localStorage.getItem('student_major_direction') || '',
       majorStepDone: Boolean(localStorage.getItem('student_major_direction')),
       majorOptions: [
@@ -470,7 +470,7 @@ export default {
       this.showBackTop = false;
     },
     resetDisplayLimit() {
-      this.displayLimit = 6;
+      this.displayLimit = 7;
     },
     loadMoreTopicsIfNeeded() {
       const scroll = this.$refs.topicScroll;
